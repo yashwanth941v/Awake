@@ -1,0 +1,23 @@
+import CoreGraphics
+import Foundation
+
+enum DisplaySleep {
+  static func builtInOnly() -> Bool {
+    var ids = [CGDirectDisplayID](repeating: 0, count: 32)
+    var count: UInt32 = 0
+    guard CGGetOnlineDisplayList(32, &ids, &count) == .success, count == 1 else { return false }
+    return CGDisplayIsBuiltin(ids[0]) != 0 && CGDisplayIsInMirrorSet(ids[0]) == 0
+      && CGDisplayIsActive(ids[0]) != 0 && CGDisplayIsAsleep(ids[0]) == 0
+  }
+  static func request() async -> Bool {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
+    process.arguments = DisplayPolicy.arguments
+    process.standardOutput = FileHandle.nullDevice
+    process.standardError = FileHandle.nullDevice
+    return await withCheckedContinuation { reply in
+      process.terminationHandler = { task in reply.resume(returning: task.terminationStatus == 0) }
+      do { try process.run() } catch { reply.resume(returning: false) }
+    }
+  }
+}

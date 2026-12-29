@@ -66,6 +66,8 @@ struct Panel: View {
           model.active
         ).onChange(of: model.closedMode) { _, on in if on { model.probe() } }
         if model.closedMode {
+          setting("Sleep display on lid close", "moon", $model.sleepOnClose)
+            .help("Only when the built-in display is the only online display.")
           setting("Lock screen on lid close", "lock", $model.lock)
           if !model.helperReady && !model.active {
             HStack(alignment: .firstTextBaseline) {
@@ -75,6 +77,15 @@ struct Panel: View {
               Button("Check") { model.probe() }
             }.font(.callout)
           }
+        }
+        if model.active {
+          Button {
+            model.sleepDisplay()
+          } label: {
+            Label("Sleep Display Now", systemImage: "display").frame(maxWidth: .infinity)
+          }.controlSize(.large).disabled(!model.canSleepDisplay)
+            .help("Sleep all displays. The Awake session continues.")
+            .accessibilityHint("Affects all displays. The Awake session continues.")
         }
         if !model.info.isEmpty || !model.lockWarning.isEmpty {
           Text(model.info.isEmpty ? model.lockWarning : model.info)

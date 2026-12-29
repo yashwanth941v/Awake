@@ -8,6 +8,9 @@ import SwiftUI
     m.helperReady = true
     m.power = Power(ac: true, percent: 82)
     m.showDetails = true
+    #if PREVIEW
+      m.previewActive()
+    #endif
     let panel = Panel(model: m).background(Color(nsColor: .windowBackgroundColor))
     let host = NSHostingView(rootView: panel)
     host.setFrameSize(host.fittingSize)

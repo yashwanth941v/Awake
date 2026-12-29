@@ -19,6 +19,30 @@ import ServiceManagement
   var visibility: ((Bool) -> Void)?
   var active: Bool { session != nil }
   var verified = false
+  var sleepOnClose = true { didSet { prefs.set(sleepOnClose, forKey: "sleepOnClose") } }
+  var requestingDisplay = false
+  var canSleepDisplay: Bool {
+    DisplayPolicy.allowed(
+      active: active, lidMode: closedMode, verified: verified, busy: requestingDisplay)
+  }
+  func sleepDisplay(automaticRequest: Bool = false) {
+    guard canSleepDisplay else { return }
+    requestingDisplay = true
+    Task {
+      defer { requestingDisplay = false }
+      guard active && (!closedMode || verified) else { return }
+      if automaticRequest && (lidClosed() != true || !DisplaySleep.builtInOnly()) { return }
+      let ok = await DisplaySleep.request()
+      record(ok ? "Display sleep requested" : "Display sleep failed")
+      if !ok { info = "macOS declined display sleep. Check the session status." }
+    }
+  }
+  #if PREVIEW
+    func previewActive() {
+      session = Session(.forever, origin: .manual, now: Date())
+      verified = true
+    }
+  #endif
   var helperReady = false
   var info = ""
   var lockWarning = ""
@@ -75,7 +99,8 @@ import ServiceManagement
     return power.ac ? "Connected to power" : power.percent.map { "Battery · \($0)%" } ?? "Ready"
   }
   init() {
-    prefs.register(defaults: ["lid": true, "lock": true, "limit": 20])
+    prefs.register(defaults: ["lid": true, "lock": true, "limit": 20, "sleepOnClose": true])
+    sleepOnClose = prefs.bool(forKey: "sleepOnClose")
     duration = DurationChoice(rawValue: prefs.integer(forKey: "duration")) ?? .forever
     closedMode = prefs.bool(forKey: "lid")
     lock = prefs.bool(forKey: "lock")
@@ -130,6 +155,12 @@ import ServiceManagement
       return
     }
     if justClosed && lock && closedMode { lockScreen() }
+    if DisplayPolicy.onClose(
+      enabled: sleepOnClose, justClosed: justClosed, lidMode: closedMode, verified: verified,
+      eligible: DisplaySleep.builtInOnly())
+    {
+      sleepDisplay(automaticRequest: true)
+    }
     guard closedMode else { return }
     if request != nil && now.timeIntervalSince(sentAt) > 9 {
       fail("Helper timed out. Check installation.")

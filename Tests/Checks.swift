@@ -67,6 +67,22 @@ import Foundation
     c.state.restoring = FileManager.default.fileExists(atPath: c.marker.path)
     c.watchdog()
     expect(!c.simulated && !c.state.restoring)
+    expect(DisplayPolicy.arguments == ["displaysleepnow"])
+    for flags in 0..<16 {
+      let a = flags & 1 != 0
+      let b = flags & 2 != 0
+      let c = flags & 4 != 0
+      let d = flags & 8 != 0
+      expect(
+        DisplayPolicy.allowed(active: a, lidMode: b, verified: c, busy: d)
+          == [1, 5, 7].contains(flags))
+      expect(
+        DisplayPolicy.onClose(enabled: a, justClosed: b, lidMode: c, verified: d, eligible: true)
+          == (flags == 15))
+    }
+    expect(
+      !DisplayPolicy.onClose(
+        enabled: true, justClosed: true, lidMode: true, verified: true, eligible: false))
     print("Passed \(count) checks. Power changes simulated.")
   }
 }

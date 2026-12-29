@@ -58,3 +58,16 @@ struct GuardState {
     until = now + min(35, max(0, seconds))
   }
 }
+
+enum DisplayPolicy {
+  static let arguments = ["displaysleepnow"]
+  static func allowed(active: Bool, lidMode: Bool, verified: Bool, busy: Bool) -> Bool {
+    active && !busy && (!lidMode || verified)
+  }
+  static func onClose(
+    enabled: Bool, justClosed: Bool, lidMode: Bool, verified: Bool,
+    eligible: @autoclosure () -> Bool
+  ) -> Bool {
+    enabled && justClosed && lidMode && verified && eligible()
+  }
+}
