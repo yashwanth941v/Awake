@@ -1,0 +1,72 @@
+import Foundation
+
+@main struct Checks {
+  static func main() {
+    var count = 0
+    func expect(_ x: Bool, line: Int = #line) {
+      precondition(x, "Failed at line \(line)")
+      count += 1
+    }
+    let battery = Power(ac: false, percent: 60)
+    let low = Power(ac: false, percent: 20)
+    let now = Date()
+    for d in DurationChoice.allCases {
+      let s = Session(d, origin: .manual, now: now)
+      expect(s.stopReason(battery, limit: 20, now: now) == nil)
+      expect(s.stopReason(low, limit: 20, now: now) != nil)
+      if let end = s.end {
+        expect(end.timeIntervalSince(now) == Double(d.rawValue * 60))
+        expect(s.stopReason(battery, limit: 20, now: end) != nil)
+      } else {
+        expect(d == .forever)
+      }
+    }
+    expect(
+      Session(.forever, origin: .plugged, now: now).stopReason(battery, limit: 20, now: now) != nil)
+    expect(!Power(ac: true, percent: 3).low(20))
+    expect(Power(ac: false, percent: nil).low(20))
+    let c = Controller()
+    let id = UUID()
+    c.simulated = true
+    expect(!c.hold(id, 35, 20).isEmpty && c.simulated)
+    expect(c.restore().isEmpty && c.simulated)
+    c.simulated = false
+    c.unreadable = true
+    expect(!c.hold(id, 35, 20).isEmpty && !c.simulated)
+    c.unreadable = false
+    c.canEnable = false
+    expect(!c.hold(id, 35, 20).isEmpty && !c.simulated)
+    c.canEnable = true
+    expect(c.hold(id, 100, 20).isEmpty && c.simulated)
+    expect(c.state.until <= c.now + 35)
+    expect(c.hold(id, 15, 20).isEmpty && c.state.until <= c.now + 15)
+    expect(!c.hold(UUID(), 35, 20).isEmpty)
+    c.state.until = 0
+    c.watchdog()
+    expect(!c.simulated && c.state.owner == nil)
+    expect(c.hold(id, 35, 20).isEmpty)
+    c.battery = low
+    c.canRestore = false
+    c.watchdog()
+    expect(c.state.restoring && c.simulated)
+    c.canRestore = true
+    c.watchdog()
+    expect(!c.state.restoring && !c.simulated)
+    expect(!c.hold(id, 35, 20).isEmpty)
+    c.battery = battery
+    expect(c.hold(id, 35, 20).isEmpty)
+    c.simulated = false
+    expect(!c.hold(id, 35, 20).isEmpty && !c.simulated && c.state.owner == nil)
+    let peer = Peer(c)
+    peer.hold(35, floor: 20) { expect($0.isEmpty) }
+    Peer(c).releaseLease { expect($0.isEmpty && c.simulated) }
+    peer.releaseLease { expect($0.isEmpty && !c.simulated) }
+    expect(!FileManager.default.fileExists(atPath: c.marker.path))
+    expect(c.hold(id, 35, 20).isEmpty)
+    c.state = GuardState()
+    c.state.restoring = FileManager.default.fileExists(atPath: c.marker.path)
+    c.watchdog()
+    expect(!c.simulated && !c.state.restoring)
+    print("Passed \(count) checks. Power changes simulated.")
+  }
+}

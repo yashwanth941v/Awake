@@ -1,0 +1,20 @@
+import SwiftUI
+
+@main struct Render {
+  @MainActor static func main() throws {
+    _ = NSApplication.shared
+    NSApp.setActivationPolicy(.prohibited)
+    let m = AwakeModel()
+    m.helperReady = true
+    m.power = Power(ac: true, percent: 82)
+    m.showDetails = true
+    let panel = Panel(model: m).background(Color(nsColor: .windowBackgroundColor))
+    let host = NSHostingView(rootView: panel)
+    host.setFrameSize(host.fittingSize)
+    host.layoutSubtreeIfNeeded()
+    guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { fatalError() }
+    host.cacheDisplay(in: host.bounds, to: rep)
+    try rep.representation(using: .png, properties: [:])!.write(
+      to: URL(fileURLWithPath: CommandLine.arguments[1]))
+  }
+}

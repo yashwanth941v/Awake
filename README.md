@@ -1,0 +1,45 @@
+# Awake
+
+Keep local agents running on a MacBook while the screen is dark. Pick ∞, 15m, 30m, 1h, 2h, 4h or 8h. Left-click the sun in the menu bar to start or stop.
+
+![Awake settings preview](Panel.png)
+
+**0.1.0 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. Installation, real closed-lid operation, automatic locking and recovery still need supervised testing. This is not a public binary release.
+
+## Using Awake
+
+- Save work and quit other sleep utilities before testing. The app refuses a closed-lid start while Amphetamine is running.
+- The installer adds Awake to Applications and a privileged background service to macOS. Installation needs an administrator. The test build is ad hoc signed and the package is unsigned. Keep macOS security protections enabled. Do not install if you cannot verify the source.
+- Open Awake, choose a duration and click Start. Wait for **Lid protection on** before closing the lid. That message means macOS reported the override at the last check. It does not guarantee that a particular agent, network connection or display will work. If the helper is unavailable, you can explicitly turn off closed-lid mode for a lid-open session.
+- The lock switch requests a screen lock when the app detects lid closure. It uses a private login framework symbol and can fail or change with OS updates. Lock manually before leaving a Mac unattended. Switching it off leaves system lock policies in effect.
+- Launch at login and automatic start are off initially. Automatic sessions start on external power, including when enabled or launched while plugged in, and end on unplug. A manual stop stays stopped until the next power connection. Manual sessions keep their timer when unplugged. The battery stop defaults to 20%, adjustable from 5% to 90%.
+- Open Awake again from Applications or Spotlight to recover a hidden icon. The clock button shows recent events. History is limited to 20 local entries. There is no telemetry.
+- The app lets the display power down normally. Zero brightness just dims the panel. System sleep can suspend agents. Awake doesn't set brightness, move the mouse or create virtual displays.
+
+## Build and verify
+
+Use Xcode with Swift 6 and macOS developer tools. Run from this directory.
+
+```sh
+./test.sh
+./build.sh
+pkgutil --payload-files build/Awake.pkg
+```
+
+Builds target the host architecture. The installer pairs each app with a helper that accepts that exact signed build. Rebuild and install them together. The app uses a normal IOKit idle assertion. [Apple documents that lid close can still cause sleep](https://developer.apple.com/documentation/iokit/kiopmassertiontypepreventuseridlesystemsleep).
+
+## Privilege boundary and limitations
+
+The helper is a root LaunchDaemon at /Library/PrivilegedHelperTools/com.yashwanth.awake.guard with a matching plist under /Library/LaunchDaemons. It requires the console user's client and an [XPC signing requirement](https://developer.apple.com/documentation/foundation/nsxpclistener/setconnectioncodesigningrequirement(_:)) containing the app identifier and code directory hash. The client cannot supply commands or paths. No sudoers rules are added. Awake has no dependency on Amphetamine.
+
+Closed-lid protection uses the system-wide, undocumented pmset disablesleep setting. It can affect manual sleep and other users. The helper checks pmset -g, refuses a preexisting override, writes 1 for an accepted lease and reads back the result. The client renews roughly every ten seconds. A lost override ends the session. The helper attempts to restore 0 on disconnect, expiry, low battery or service restart with an outstanding recovery marker. Lease duration is capped at 35 seconds and the watchdog polls every two seconds. Battery readings and polling can be delayed. A failed helper, hard shutdown or a competing writer can still leave unexpected state. Avoid overlapping utilities. macOS does not provide exclusive ownership of this setting.
+
+After stopping, check that pmset -g reports SleepDisabled 0. If restoration fails, keep the Mac open, quit other sleep tools, and investigate before transporting it. Do not assume that closing the lid makes an active Mac safe to put in a bag.
+
+## Removal
+
+Turn off Launch at login, stop the session, verify normal sleep and quit Awake. Review uninstall.sh before running it with administrator privileges. It removes this app and service, leaving preferences intact. It refuses to proceed with an outstanding recovery marker.
+
+## Release gate
+
+See [Verification](VERIFICATION.md). For distribution, review the private lock API and system-wide override, choose a license, set SIGN_IDENTITY and INSTALLER_IDENTITY to the appropriate Developer ID identities, then notarize and staple the resulting package. The local package should remain private until physical tests and independent review are complete.

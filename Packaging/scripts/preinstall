@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+[ "$3" = "/" ] || exit 1
+if /usr/bin/pgrep -x Awake >/dev/null; then
+    echo "Quit Awake before installing." >&2
+    exit 1
+fi
+if /bin/launchctl print system/com.yashwanth.awake.guard >/dev/null 2>&1; then
+    /bin/launchctl bootout system/com.yashwanth.awake.guard
+fi
