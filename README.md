@@ -1,10 +1,26 @@
 # Awake
 
-Keep local agents running on a MacBook while the screen is dark. Pick ∞, 15m, 30m, 1h, 2h, 4h or 8h. Left-click the sun in the menu bar to start or stop.
+Keep local agents running on a MacBook while the screen is dark. Pick ∞, 30m, 1h, 2h, 4h, 8h or 12h. Left-click the sun in the menu bar to start or stop.
 
 ![Awake settings preview](Panel.png)
 
-**0.1.1 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. Installation, real closed-lid operation, automatic locking and recovery still need supervised testing. This is not a public binary release.
+**0.1.2 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. Installation, real closed-lid operation, automatic locking and recovery still need supervised testing. This is not a public binary release.
+
+## Agent commands
+
+Run as the logged-in user. The installer places `awake` in `/usr/local/bin`. Start and ensure can launch the app in the background. No UI automation or admin prompt is needed after installation.
+
+```sh
+awake status
+awake start 30m
+awake ensure 12h
+awake stop
+```
+
+- All commands return JSON except help. Check the exit code, `ok` and `protected`. A true `protected` requires an active, recently verified closed-lid session and live SleepDisabled readback. Status is read-only. Exit 69 means the app is unreachable.
+- Start refuses to replace an existing session. Ensure starts or extends to at least the duration requested from now, without shortening another session. Use `forever` for indefinite protection. An automatic session on power needs explicit handling before replacing it. The command respects the user's lid mode and battery preferences.
+- One shared session serves every agent in that login. Only stop a session when authorized. An agent that finds an existing session should leave it running. Stop can immediately allow sleep with the lid down.
+- For a coordinated test, run `python3 Tests/lid-check.py` with the app active. It reports status once a second for up to four minutes and exits after reopening. Also verify progress of an actual workload while closed.
 
 ## Using Awake
 

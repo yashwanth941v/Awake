@@ -12,6 +12,6 @@ if [[ -e /private/var/db/$label.lease ]]; then echo "Wait for Awake to restore s
 if /bin/launchctl print system/$label >/dev/null 2>&1; then
   /bin/launchctl bootout system/$label
 fi
-/bin/rm -f /Library/LaunchDaemons/$label.plist /Library/PrivilegedHelperTools/$label
+/bin/rm -f /Library/LaunchDaemons/$label.plist /Library/PrivilegedHelperTools/$label /usr/local/bin/awake
 /bin/rm -rf /Applications/Awake.app
 /usr/sbin/pkgutil --forget com.yashwanth.awake.pkg

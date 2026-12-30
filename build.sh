@@ -21,6 +21,9 @@ flags=(-swift-version 6 -target "$(uname -m)-apple-macos14" -O -module-cache-pat
 swiftc "${flags[@]}" Sources/*.swift -o "$app/Contents/MacOS/Awake"
 sign=(--force --sign "${SIGN_IDENTITY:--}" --options runtime)
 codesign "${sign[@]}" "$app"
+mkdir -p "$root/usr/local/bin"
+swiftc "${flags[@]}" Sources/Policy.swift CLI/AwakeCLI.swift -o "$root/usr/local/bin/awake"
+codesign "${sign[@]}" --identifier com.yashwanth.awake.cli "$root/usr/local/bin/awake"
 hash="$(codesign -dv --verbose=4 "$app" 2>&1 | awk -F= '/^CDHash=/{print $2}')"
 [[ "$hash" =~ ^[a-f0-9]{40}$ ]]
 req="identifier \"com.yashwanth.awake\" and cdhash H\"$hash\""
@@ -35,6 +38,6 @@ pkgbuild --analyze --root "$root" "$stage/components.plist"
 /usr/bin/plutil -replace 0.BundleIsRelocatable -bool NO "$stage/components.plist"
 args=()
 if [[ -n "${INSTALLER_IDENTITY:-}" ]]; then args=(--sign "$INSTALLER_IDENTITY"); fi
-pkgbuild --root "$root" --ownership recommended --identifier com.yashwanth.awake.pkg --version 0.1.1 --install-location / --component-plist "$stage/components.plist" --scripts Packaging/scripts ${args[@]+"${args[@]}"} "$out/Awake.pkg"
+pkgbuild --root "$root" --ownership recommended --identifier com.yashwanth.awake.pkg --version 0.1.2 --install-location / --component-plist "$stage/components.plist" --scripts Packaging/scripts ${args[@]+"${args[@]}"} "$out/Awake.pkg"
 pkgutil --payload-files "$out/Awake.pkg"
 echo "Built $out/Awake.pkg"

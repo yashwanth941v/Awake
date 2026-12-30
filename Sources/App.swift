@@ -2,6 +2,7 @@ import SwiftUI
 
 @main @MainActor final class AwakeApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
   let model = AwakeModel()
+  let controls = ControlPort()
   let popover = NSPopover()
   private var item: NSStatusItem?
   static func main() {
@@ -20,6 +21,7 @@ import SwiftUI
     popover.contentViewController = host
     model.visibility = { [weak self] show in self?.display(show) }
     model.launch()
+    controls.listen(model)
   }
   func display(_ visible: Bool) {
     if !visible && !popover.isShown {

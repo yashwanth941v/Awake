@@ -101,7 +101,7 @@ import ServiceManagement
   init() {
     prefs.register(defaults: ["lid": true, "lock": true, "limit": 20, "sleepOnClose": true])
     sleepOnClose = prefs.bool(forKey: "sleepOnClose")
-    duration = DurationChoice(rawValue: prefs.integer(forKey: "duration")) ?? .forever
+    duration = DurationChoice(rawValue: prefs.integer(forKey: "duration")) ?? .half
     closedMode = prefs.bool(forKey: "lid")
     lock = prefs.bool(forKey: "lock")
     automatic = prefs.bool(forKey: "auto")
@@ -185,7 +185,7 @@ import ServiceManagement
     if result != 0 { lockWarning = "Lock request failed. Lock manually." }
     record(result == 0 ? "Screen lock requested" : lockWarning)
   }
-  func start(_ origin: Session.Origin = .manual) {
+  func start(_ origin: Session.Origin = .manual, requested: DurationChoice? = nil) {
     guard !active else { return }
     info = ""
     lockWarning = ""
@@ -215,7 +215,8 @@ import ServiceManagement
     activity = ProcessInfo.processInfo.beginActivity(
       options: [.userInitiatedAllowingIdleSystemSleep],
       reason: "Monitor Awake lid protection and battery cutoff")
-    session = Session(origin == .plugged ? .forever : duration, origin: origin, now: Date())
+    session = Session(
+      origin == .plugged ? .forever : (requested ?? duration), origin: origin, now: Date())
     record("Started · " + subtitle)
     refreshVisibility()
     if closedMode {
@@ -318,5 +319,58 @@ import ServiceManagement
         self.helperReady = true
       }
     }
+  }
+}
+
+extension AwakeModel {
+  func control(_ args: [String]) -> Data {
+    var action = "status"
+    var error: String?
+    switch ControlCommand(args) {
+    case .status: break
+    case .stop:
+      if active {
+        stop("Stopped via CLI")
+        action = "stopped"
+      } else {
+        action = "idle"
+      }
+    case .start(let d), .ensure(let d):
+      if !closedMode {
+        error = "Enable closed-lid sessions in Awake first."
+      } else if !active {
+        start(requested: d)
+        if active { action = "started" } else { error = info }
+      } else if args.first == "start" {
+        error = "A session is active. Use ensure to extend it."
+      } else if session?.origin == .plugged {
+        error = "Existing session ends on unplug. Stop it before requesting a timer."
+      } else {
+        let candidate = Session(d, origin: .manual, now: Date())
+        if let end = session?.end, candidate.end == nil || candidate.end! > end {
+          session = candidate
+          record("Extended via CLI · " + subtitle)
+          action = "extended"
+        } else {
+          action = "unchanged"
+        }
+      }
+    case nil: error = "Invalid command"
+    }
+    let disabled = sleepDisabled()
+    let protected =
+      active && closedMode && verified && disabled == true
+      && Date().timeIntervalSince(confirmed) < 25
+    var result: [String: Any] = [
+      "ok": error == nil, "action": action, "active": active, "protected": protected,
+      "closedMode": closedMode, "batteryCutoff": cutoff, "lidClosed": lidClosed() as Any,
+      "sleepDisabled": disabled as Any, "lockOnClose": lock, "displaySleepOnClose": sleepOnClose,
+    ]
+    if let session {
+      result["endsAt"] = session.end.map { ISO8601DateFormatter().string(from: $0) } as Any
+      result["origin"] = session.origin == .plugged ? "plugged" : "manual"
+    }
+    if let error { result["error"] = error } else if !info.isEmpty { result["message"] = info }
+    return (try? JSONSerialization.data(withJSONObject: result)) ?? Data("{}".utf8)
   }
 }

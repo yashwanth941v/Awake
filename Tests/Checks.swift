@@ -83,6 +83,12 @@ import Foundation
     expect(
       !DisplayPolicy.onClose(
         enabled: true, justClosed: true, lidMode: true, verified: true, eligible: false))
+    expect(DurationChoice.allCases.map(\.rawValue) == [0,30,60,120,240,480,720])
+    expect(ControlCommand(["start","15m"]) == nil)
+    expect(ControlCommand(["start","12h"]) == .start(.twelve))
+    expect(ControlCommand(["ensure","forever"]) == .ensure(.forever))
+    expect(ControlCommand(["stop","12h"]) == nil)
+    expect(ControlCommand(["status"]) == .status)
     print("Passed \(count) checks. Power changes simulated.")
   }
 }

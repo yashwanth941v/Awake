@@ -2,12 +2,12 @@ import Foundation
 
 enum DurationChoice: Int, CaseIterable {
   case forever = 0
-  case quarter = 15
   case half = 30
   case hour = 60
   case two = 120
   case four = 240
   case eight = 480
+  case twelve = 720
   var title: String {
     if self == .forever { return "Indefinitely" }
     return rawValue < 60 ? "\(rawValue)m" : "\(rawValue / 60)h"
@@ -71,3 +71,27 @@ enum DisplayPolicy {
     enabled && justClosed && lidMode && verified && eligible()
   }
 }
+
+enum ControlCommand: Equatable {
+  case status, stop
+  case start(DurationChoice)
+  case ensure(DurationChoice)
+  init?(_ args: [String]) {
+    if args == ["status"] {
+      self = .status
+      return
+    }
+    if args == ["stop"] {
+      self = .stop
+      return
+    }
+    guard args.count == 2, ["start", "ensure"].contains(args[0]),
+      let d = DurationChoice.allCases.first(where: {
+        $0.title.lowercased() == args[1] || ($0 == .forever && args[1] == "forever")
+      })
+    else { return nil }
+    self = args[0] == "start" ? .start(d) : .ensure(d)
+  }
+}
+
+let controlName = "com.yashwanth.awake.control.\(getuid())"
