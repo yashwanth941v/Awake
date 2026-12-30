@@ -1,4 +1,13 @@
+import CoreGraphics
 import Foundation
+
+enum MenuBarHit {
+  static func contains(_ point: CGPoint, screen: CGRect, height: CGFloat) -> Bool {
+    // CGRect.contains excludes maxY, which is the topmost row in AppKit.
+    point.x >= screen.minX && point.x < screen.maxX
+      && point.y <= screen.maxY && point.y > screen.maxY - height
+  }
+}
 
 enum DurationChoice: Int, CaseIterable {
   case forever = 0

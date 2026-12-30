@@ -66,23 +66,37 @@ import SwiftUI
     popover.contentViewController?.view.window?.makeKey()
     guard menuClicks == nil else { return }
     let mask: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
-    menuClicks = NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] _ in
-      self?.dismissInMenuBar()
+    menuClicks = NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] event in
+      self?.dismissInMenuBar(event)
     }
     localClicks = NSEvent.addLocalMonitorForEvents(matching: mask) { [weak self] event in
-      if event.window !== self?.item?.button?.window { self?.dismissInMenuBar() }
+      if let self, event.window !== self.item?.button?.window,
+        event.window !== self.popover.contentViewController?.view.window
+      {
+        self.dismissInMenuBar(event)
+      }
       return event
     }
   }
-  private func dismissInMenuBar() {
-    let point = NSEvent.mouseLocation
-    guard let screen = NSScreen.screens.first(where: { $0.frame.contains(point) }),
-      point.y >= screen.frame.maxY
-        - max(
-          NSStatusBar.system.thickness, screen.safeAreaInsets.top,
-          screen.frame.maxY - screen.visibleFrame.maxY)
-    else { return }
-    popover.performClose(nil)
+  private func dismissInMenuBar(_ event: NSEvent) {
+    guard popover.isShown else { return }
+    let screens = NSScreen.screens
+    // Global monitors can run after the pointer has moved. Use the original click.
+    let point: CGPoint
+    if let location = event.cgEvent?.location, let primary = screens.first {
+      point = CGPoint(x: location.x, y: primary.frame.maxY - location.y)
+    } else if let window = event.window {
+      point = window.convertPoint(toScreen: event.locationInWindow)
+    } else {
+      point = event.locationInWindow
+    }
+    if screens.contains(where: { screen in
+      let height = max(NSStatusBar.system.thickness, screen.safeAreaInsets.top,
+        screen.frame.maxY - screen.visibleFrame.maxY)
+      return MenuBarHit.contains(point, screen: screen.frame, height: height)
+    }) {
+      popover.performClose(nil)
+    }
   }
   func popoverDidClose(_ notification: Notification) {
     if let localClicks {

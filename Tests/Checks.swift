@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 @main struct Checks {
@@ -6,6 +7,22 @@ import Foundation
     func expect(_ x: Bool, line: Int = #line) {
       precondition(x, "Failed at line \(line)")
       count += 1
+    }
+    for screen in [CGRect(x: 0, y: 0, width: 1470, height: 956),
+      CGRect(x: -1920, y: -240, width: 1920, height: 1080),
+      CGRect(x: 0, y: 956, width: 1440, height: 900)] {
+      func hit(_ x: CGFloat, _ down: CGFloat) -> Bool {
+        MenuBarHit.contains(CGPoint(x: x, y: screen.maxY - down), screen: screen, height: 33)
+      }
+      expect(hit(screen.minX, 0))
+      expect(hit(screen.midX, 0))
+      expect(hit(screen.midX, 0.5))
+      expect(hit(screen.maxX - 0.5, 32.5))
+      expect(!hit(screen.midX, -0.5))
+      expect(!hit(screen.midX, 33))
+      expect(!hit(screen.midX, 100))
+      expect(!hit(screen.minX - 1, 0))
+      expect(!hit(screen.maxX, 0))
     }
     let battery = Power(ac: false, percent: 60)
     let low = Power(ac: false, percent: 20)
