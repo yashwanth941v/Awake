@@ -18,7 +18,27 @@ import ServiceManagement
   private var timer: Timer?
   var visibility: ((Bool) -> Void)?
   var active: Bool { session != nil }
-  var verified = false
+  var verified = false {
+    didSet { if verified && !oldValue { clearStartupFeedback() } }
+  }
+  @ObservationIgnored private var startupTask: Task<Void, Never>?
+  private(set) var showingStartup = false
+
+  // Delay only the visual feedback. Verification and Stop stay immediate.
+  private func scheduleStartupFeedback() {
+    clearStartupFeedback()
+    guard closedMode && !verified else { return }
+    startupTask = Task { [weak self] in
+      do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+      guard !Task.isCancelled, let self, self.active, !self.verified else { return }
+      self.showingStartup = true
+    }
+  }
+  private func clearStartupFeedback() {
+    startupTask?.cancel()
+    startupTask = nil
+    showingStartup = false
+  }
   private let dimmer = PanelDimmer()
   private var dimStatus = "idle"
   private let displayHold = DisplayHold()
@@ -71,9 +91,9 @@ import ServiceManagement
     }
   }
   #if PREVIEW
-    func previewActive() {
+    func previewActive(pending: Bool = false) {
       session = Session(.forever, origin: .manual, now: Date())
-      verified = true
+      if pending { scheduleStartupFeedback() } else { verified = true }
     }
   #endif
   var helperReady = false
@@ -123,10 +143,11 @@ import ServiceManagement
   var title: String {
     if !active { return "Awake" }
     if !closedMode { return "Keep the lid open" }
-    return verified ? "Closed-lid mode on" : "Keep lid open for now"
+    if verified { return "Closed-lid mode on" }
+    return showingStartup ? "Keep lid open" : "Awake"
   }
   var subtitle: String {
-    if let session {
+    if let session, !closedMode || verified || showingStartup {
       let end =
         session.end.map { "Until " + $0.formatted(date: .omitted, time: .shortened) }
         ?? "Indefinitely"
@@ -242,10 +263,12 @@ import ServiceManagement
     reconcileDisplay()
     refreshVisibility()
     if closedMode {
+      scheduleStartupFeedback()
       renew()
     }
   }
   func stop() {
+    clearStartupFeedback()
     session = nil
     verified = false
     reconcileDisplay()

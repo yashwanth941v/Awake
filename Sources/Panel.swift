@@ -34,7 +34,13 @@ struct Panel: View {
     VStack(spacing: 0) {
       HStack(spacing: 8) {
         VStack(alignment: .leading, spacing: 3) {
-          Text(model.title).font(.body.weight(.semibold))
+          HStack(spacing: 6) {
+            Text(model.title).font(.body.weight(.semibold))
+            if model.showingStartup {
+              ProgressView().controlSize(.mini)
+                .accessibilityLabel("Checking closed-lid mode")
+            }
+          }
           Text(model.subtitle).font(.callout).foregroundStyle(.secondary)
         }
         Spacer()

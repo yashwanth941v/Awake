@@ -13,8 +13,25 @@ import SwiftUI
     #if PREVIEW
       m.keepDisplay = !CommandLine.arguments.contains("--screen-off")
       if CommandLine.arguments.contains("--half") { m.duration = .half }
-      if !CommandLine.arguments.contains("--idle") { m.previewActive() }
+      if CommandLine.arguments.contains("--startup") {
+        m.previewActive(pending: true)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        precondition(!m.showingStartup && m.title == "Awake" && m.subtitle == "Connected to power")
+        m.verified = true
+        RunLoop.main.run(until: Date().addingTimeInterval(0.45))
+        precondition(!m.showingStartup && m.title == "Closed-lid mode on")
+        m.verified = false
+        m.previewActive(pending: true)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.5))
+        precondition(m.showingStartup && m.title == "Keep lid open")
+      } else if !CommandLine.arguments.contains("--idle") { m.previewActive() }
     #endif
+    defer {
+      if m.showingStartup {
+        m.verified = true
+        precondition(!m.showingStartup && m.title == "Closed-lid mode on")
+      }
+    }
     let panel = Panel(model: m).background(Color(nsColor: .windowBackgroundColor))
     let host = NSHostingView(rootView: panel)
     host.setFrameSize(host.fittingSize)
