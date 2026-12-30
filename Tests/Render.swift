@@ -9,6 +9,7 @@ import SwiftUI
     m.power = Power(ac: true, percent: 82)
     m.showDetails = true
     #if PREVIEW
+      m.keepDisplay = true
       m.previewActive()
     #endif
     let panel = Panel(model: m).background(Color(nsColor: .windowBackgroundColor))

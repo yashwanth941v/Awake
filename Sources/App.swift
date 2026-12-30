@@ -6,6 +6,7 @@ import SwiftUI
   let popover = NSPopover()
   private var item: NSStatusItem?
   static func main() {
+    if CommandLine.arguments.dropFirst() == ["--internal-panel-worker"] { exit(PanelWorker.run()) }
     let app = NSApplication.shared
     let delegate = AwakeApp()
     app.delegate = delegate

@@ -74,9 +74,21 @@ enum DisplayPolicy {
 
 enum ControlCommand: Equatable {
   case status, stop
+  case display(Bool)
+  case dim(Bool)
   case start(DurationChoice)
   case ensure(DurationChoice)
   init?(_ args: [String]) {
+    if args.count == 2, ["on", "off"].contains(args[1]) {
+      if args[0] == "display" {
+        self = .display(args[1] == "on")
+        return
+      }
+      if args[0] == "dim" {
+        self = .dim(args[1] == "on")
+        return
+      }
+    }
     if args == ["status"] {
       self = .status
       return
@@ -111,9 +123,21 @@ enum LidAction: String, CaseIterable {
   }
   var detail: String {
     switch self {
-    case .nothing: "Awake leaves the display and lock settings alone."
+    case .nothing: "No sleep or lock request on close."
     case .sleepDisplay: "macOS may also lock your screen, depending on your password settings."
     case .lockScreen: "Request an immediate lock, even if macOS normally waits."
     }
+  }
+}
+
+enum ScreenPolicy {
+  static func shouldDim(
+    enabled: Bool, displayHeld: Bool, protected: Bool, action: LidAction, closed: Bool?
+  ) -> Bool {
+    enabled && displayHeld && protected && action == .nothing && closed == true
+  }
+  static func restore(previous: Float, current: Float) -> Float? {
+    guard (0...1).contains(previous), previous > 0, (0...0.01).contains(current) else { return nil }
+    return previous
   }
 }

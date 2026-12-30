@@ -19,9 +19,37 @@ import ServiceManagement
   var visibility: ((Bool) -> Void)?
   var active: Bool { session != nil }
   var verified = false
+  private let displayHold = DisplayHold()
+  private let dimmer = PanelDimmer()
+  private(set) var displayHeld = false
+  var keepDisplay = false {
+    didSet {
+      prefs.set(keepDisplay, forKey: "keepDisplay")
+      reconcileDisplay()
+    }
+  }
+  var dimOnClose = false {
+    didSet {
+      prefs.set(dimOnClose, forKey: "dimOnClose")
+      reconcileDisplay()
+    }
+  }
+  private func reconcileDisplay() {
+    let wanted = active && keepDisplay
+    if !displayHold.update(wanted) {
+      info = wanted ? "Couldn’t prevent display sleep." : "Couldn’t release the display assertion."
+    }
+    if displayHeld != displayHold.held { displayHeld = displayHold.held }
+    dimmer.update(
+      ScreenPolicy.shouldDim(
+        enabled: dimOnClose, displayHeld: displayHeld && wanted,
+        protected: closedMode && verified && sleepDisabled() == true, action: lidAction,
+        closed: wasClosed))
+  }
   var lidAction: LidAction = .nothing {
     didSet {
       prefs.set(lidAction.rawValue, forKey: "lidAction")
+      reconcileDisplay()
       if lidAction != .lockScreen { lockWarning = "" }
     }
   }
@@ -106,6 +134,8 @@ import ServiceManagement
     lidAction = LidAction(stored: prefs.string(forKey: "lidAction"))
     duration = DurationChoice(rawValue: prefs.integer(forKey: "duration")) ?? .half
     closedMode = prefs.bool(forKey: "lid")
+    keepDisplay = prefs.bool(forKey: "keepDisplay")
+    dimOnClose = prefs.bool(forKey: "dimOnClose")
     automatic = prefs.bool(forKey: "auto")
     cutoff = min(90, max(5, prefs.integer(forKey: "limit")))
     hide = prefs.bool(forKey: "hide")
@@ -113,6 +143,10 @@ import ServiceManagement
   }
   func launch() {
     login = SMAppService.mainApp.status == .enabled
+    dimmer.warning = { [weak self] message in
+      self?.info = message
+      self?.record(message)
+    }
     wasClosed = lidClosed() ?? false
     timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated { self?.tick() }
@@ -156,6 +190,7 @@ import ServiceManagement
       stop(reason)
       return
     }
+    reconcileDisplay()
     if justClosed && lock && closedMode { lockScreen() }
     if DisplayPolicy.onClose(
       enabled: sleepOnClose, justClosed: justClosed, lidMode: closedMode, verified: verified,
@@ -219,6 +254,7 @@ import ServiceManagement
       reason: "Monitor Awake lid protection and battery cutoff")
     session = Session(
       origin == .plugged ? .forever : (requested ?? duration), origin: origin, now: Date())
+    reconcileDisplay()
     record("Started · " + subtitle)
     refreshVisibility()
     if closedMode {
@@ -230,6 +266,7 @@ import ServiceManagement
     let wasActive = active
     session = nil
     verified = false
+    reconcileDisplay()
     request = nil
     if let activity {
       ProcessInfo.processInfo.endActivity(activity)
@@ -332,6 +369,14 @@ extension AwakeModel {
     var error: String?
     switch ControlCommand(args) {
     case .status: break
+    case .display(let enabled):
+      keepDisplay = enabled
+      action = "display"
+      if active && displayHeld != enabled { error = info }
+    case .dim(let enabled):
+      dimOnClose = enabled
+      action = "dim"
+
     case .stop:
       if active {
         stop("Stopped via CLI")
@@ -370,6 +415,7 @@ extension AwakeModel {
       "closedMode": closedMode, "batteryCutoff": cutoff, "lidClosed": lidClosed() as Any,
       "sleepDisabled": disabled as Any, "lidAction": lidAction.rawValue, "lockOnClose": lock,
       "displaySleepOnClose": sleepOnClose,
+      "keepDisplayAwake": keepDisplay, "displayAssertion": displayHeld, "dimOnClose": dimOnClose,
     ]
     if let session {
       result["endsAt"] = session.end.map { ISO8601DateFormatter().string(from: $0) } as Any

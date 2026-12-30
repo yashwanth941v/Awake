@@ -65,6 +65,13 @@ struct Panel: View {
         setting("Keep running with lid closed", "laptopcomputer", $model.closedMode).disabled(
           model.active
         ).onChange(of: model.closedMode) { _, on in if on { model.probe() } }
+        setting("Keep display awake", "display", $model.keepDisplay)
+        if model.keepDisplay {
+          Text("Prevents idle display sleep. Your Mac may stay unlocked while unattended.")
+            .font(.callout).foregroundStyle(.secondary).frame(
+              maxWidth: .infinity, alignment: .leading
+            ).fixedSize(horizontal: false, vertical: true)
+        }
         if model.closedMode {
           VStack(alignment: .leading, spacing: 5) {
             HStack {
@@ -79,6 +86,16 @@ struct Panel: View {
             Text(model.lidAction.detail)
               .font(.callout).foregroundStyle(.secondary).fixedSize(
                 horizontal: false, vertical: true)
+          }
+          if model.keepDisplay && model.lidAction == .nothing {
+            setting("Dim to zero on lid close", "sun.min", $model.dimOnClose)
+            if model.dimOnClose {
+              Text(
+                "Experimental. Restores brightness on open. Use the brightness keys if the screen stays dark."
+              )
+              .font(.callout).foregroundStyle(.secondary).fixedSize(
+                horizontal: false, vertical: true)
+            }
           }
           if !model.helperReady && !model.active {
             HStack(alignment: .firstTextBaseline) {

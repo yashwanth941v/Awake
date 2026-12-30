@@ -94,6 +94,20 @@ import Foundation
     expect(LidAction.allCases.count == 3)
     for choice in LidAction.allCases { expect(LidAction(stored: choice.rawValue) == choice) }
     expect(LidAction.sleepDisplay.detail.contains("lock"))
+    for mask in 0..<16 {
+      for action in LidAction.allCases {
+        let dim = ScreenPolicy.shouldDim(
+          enabled: mask & 1 != 0, displayHeld: mask & 2 != 0, protected: mask & 4 != 0,
+          action: action, closed: mask & 8 != 0)
+        expect(dim == (mask == 15 && action == .nothing))
+      }
+    }
+    expect(ScreenPolicy.restore(previous: 0.6, current: 0) == 0.6)
+    expect(ScreenPolicy.restore(previous: 0.6, current: 0.2) == nil)
+    expect(ScreenPolicy.restore(previous: 0, current: 0) == nil)
+    expect(ControlCommand(["display", "on"]) == .display(true))
+    expect(ControlCommand(["dim", "off"]) == .dim(false))
+    expect(ControlCommand(["dim", "1"]) == nil)
     print("Passed \(count) checks. Power changes simulated.")
   }
 }

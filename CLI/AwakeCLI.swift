@@ -14,6 +14,8 @@ import Foundation
         awake status                   Read session and lid protection as JSON
         awake start 12h                Start a new protected session
         awake ensure 12h               Start or extend without shortening an existing session
+        awake display on|off           Prevent idle display sleep during sessions
+        awake dim on|off               Opt into zero brightness on lid close with display on and Do nothing
         awake stop                     End the shared session
         Durations: 30m 1h 2h 4h 8h 12h forever
         Commands print JSON. Check ok and protected before closing the lid.
@@ -55,7 +57,7 @@ import Foundation
     }
     var result = send(args.joined(separator: " "))
     let action = result["action"]
-    if command != .status && command != .stop && result["ok"] as? Bool == true {
+    if ["start", "ensure"].contains(args[0]) && result["ok"] as? Bool == true {
       for _ in 0..<60 {
         if result["protected"] as? Bool == true || result["active"] as? Bool != true { break }
         Thread.sleep(forTimeInterval: 0.2)

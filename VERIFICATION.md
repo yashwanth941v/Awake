@@ -28,3 +28,7 @@ The installed Amphetamine 5.3.2 Power Protect AppleScript invoked sudo pmset -a 
 ## 0.1.4 installed desktop check · 30 December 2026
 
 With an indefinite session and Do nothing selected, the native test window recorded five correct submissions while the hardware lid sensor reported closed. The first closure was brief. The second started at 13:39:00 IST. The final successful submission was at 13:59:14 IST. Both the edit and button handlers checked lid state. The local test suite ran while closed. The power log showed no sleep transition during this test. This covered an unlocked desktop with intermittent agent activity. It did not test an unattended idle interval, a locked Mac or overnight reliability.
+
+## 0.1.5 · 30 December 2026
+
+152 simulated checks and XPC transport checks passed. A standalone display assertion changed PreventUserIdleDisplaySleep from 0 to 1 and back. Installed on the M3 MacBook Air. After stopping the old session, ensure forever started a protected session. With display on, pmset attributed both idle assertions to Awake and reported a 20-minute display timeout prevented by Awake. Ensure 12h returned unchanged. Start 30m exited 1 and preserved the indefinite session. Dimming and brightness restoration remain untested on hardware.

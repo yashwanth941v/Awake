@@ -7,3 +7,5 @@ Use the command line instead of clicking the menu bar. Run in the Mac owner's lo
 - Verify `ok`, `active` and `protected` are true. A running timer alone is insufficient. If protection fails, keep the lid open and report the error. Do not edit system power settings as a fallback.
 - Only stop a shared session with authorization. Use `/usr/local/bin/awake stop`. Stopping may put a closed Mac to sleep immediately.
 - Build using ./build.sh and test with ./test.sh. Tests use simulated power. Coordinate all physical lid tests and any install or upgrade with the user.
+- Read the ensure response. Actions are started, extended or unchanged. A second start refuses to overwrite a session. No per-agent ownership is enforced.
+- For GUI jobs, check displayAssertion and lidAction. With authorization, awake display on prevents idle display sleep. awake dim on requests experimental dimming on close. Both preferences persist. Neither unlocks a Mac. Check real GUI access separately.
