@@ -42,7 +42,7 @@ struct Panel: View {
           if model.active { model.stop() } else { model.start() }
         }.buttonStyle(.borderedProminent)
           .buttonBorderShape(.capsule)
-          .tint(model.active ? .red : .accentColor)
+          .tint(model.active ? .red : (model.power.ac ? .green : .accentColor))
           .controlSize(.regular)
           .disabled(!model.active && (model.needsPower || (model.closedMode && !model.helperReady)))
       }.padding(.top, 11).padding(.bottom, 8)
