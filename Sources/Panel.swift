@@ -143,7 +143,7 @@ struct Panel: View {
                 ForEach(Power.cutoffs, id: \.self) { n in
                   Text("\(n)%").tag(n)
                 }
-              }.labelsHidden().fixedSize()
+              }.labelsHidden().buttonBorderShape(.capsule).fixedSize()
             }
             VStack(alignment: .leading, spacing: 0) {
               setting("Hide icon when no session is active", nil, $model.hide)
@@ -161,7 +161,8 @@ struct Panel: View {
               Spacer()
               Button(model.updates.checking ? "Checking…" : "Check for Updates") {
                 model.updates.check()
-              }.disabled(model.updates.checking)
+              }.buttonStyle(.bordered).buttonBorderShape(.capsule)
+                .disabled(model.updates.checking)
             }
           }.padding(.vertical, 8)
         }
