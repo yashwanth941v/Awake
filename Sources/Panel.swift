@@ -125,22 +125,6 @@ struct Panel: View {
             .padding(.top, 6)
         }
       }.padding(.vertical, 8)
-      if let version = model.updates.available {
-        VStack(alignment: .leading, spacing: 4) {
-          HStack {
-            Text("Awake \(version) available")
-            Spacer()
-            Button("Update") { model.installer.begin(version: version, model: model) }
-              .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
-              .disabled(model.active || model.updates.installing)
-          }
-          if model.active {
-            Text("Stop the session to update.").font(.callout).foregroundStyle(.secondary)
-          } else if let error = model.updates.installError {
-            Text(error).font(.callout).foregroundStyle(.secondary)
-          }
-        }.padding(.bottom, 8)
-      }
       disclosure(model.showDetails) {
         VStack(spacing: 0) {
           Divider().opacity(model.showDetails ? 1 : 0)
@@ -167,16 +151,38 @@ struct Panel: View {
             Divider()
             setting("Auto-check for updates", nil, Binding(get: { model.updates.monthly }, set: { model.updates.monthly = $0 }))
               .help("Checks GitHub Releases once a month. Nothing installs automatically.")
-            HStack {
-              Text(model.updates.feedback ?? "Awake \(model.updates.installed)")
-                .font(.callout).foregroundStyle(.secondary)
-                .contentTransition(.opacity)
-                .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: model.updates.feedback)
-              Spacer()
-              Button("Check for Updates") {
-                model.updates.check()
-              }.buttonStyle(.bordered).buttonBorderShape(.capsule)
-                .fixedSize()
+            VStack(spacing: 0) {
+              HStack {
+                Text(model.updates.feedback ?? "Awake \(model.updates.installed)")
+                  .font(.callout).foregroundStyle(.secondary)
+                  .contentTransition(.opacity)
+                  .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: model.updates.feedback)
+                Spacer()
+                Button("Check for Updates") {
+                  model.updates.check()
+                }.buttonStyle(.bordered).buttonBorderShape(.capsule)
+                  .fixedSize()
+              }
+              disclosure(model.updates.available != nil) {
+                VStack(alignment: .leading, spacing: 4) {
+                  HStack {
+                    Text("Awake \(model.updates.available ?? "") available")
+                    Spacer()
+                    Button("Update") {
+                      if let version = model.updates.available {
+                        model.installer.begin(version: version, model: model)
+                      }
+                    }
+                      .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+                      .disabled(model.active || model.updates.installing)
+                  }
+                  if model.active {
+                    Text("Stop the session to update.").font(.callout).foregroundStyle(.secondary)
+                  } else if let error = model.updates.installError {
+                    Text(error).font(.callout).foregroundStyle(.secondary)
+                  }
+                }.padding(.top, 6)
+              }
             }
           }.padding(.vertical, 8)
         }
@@ -202,8 +208,14 @@ struct Panel: View {
             .accessibilityHidden(true)
             .animation(disclosureAnimation, value: model.showDetails)
             Text("Settings")
+            Circle().fill(Color.accentColor).frame(width: 6, height: 6)
+              .opacity(!model.showDetails && model.updates.available != nil ? 1 : 0)
+              .animation(disclosureAnimation, value: model.showDetails)
+              .accessibilityHidden(true)
           }.contentShape(Rectangle())
         }
+        .accessibilityValue(!model.showDetails && model.updates.available != nil ? "Update available" : "")
+        .help(!model.showDetails && model.updates.available != nil ? "Update available" : "Settings")
         Spacer()
         Button("Quit Awake") { NSApp.terminate(nil) }.keyboardShortcut("q")
           .help(model.active ? "Quitting ends this session." : "Quit Awake")
