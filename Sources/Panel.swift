@@ -151,30 +151,7 @@ struct Panel: View {
             Divider()
             setting("Auto-check for updates", nil, Binding(get: { model.updates.monthly }, set: { model.updates.monthly = $0 }))
               .help("Checks GitHub Releases once a month. Nothing installs automatically.")
-            if let version = model.updates.available {
-              HStack {
-                Text("Awake \(version) available")
-                Spacer()
-                Button("Update") { model.installer.begin(version: version, model: model) }
-                  .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
-                  .disabled(model.active || model.updates.installing)
-              }
-              if model.active {
-                Text("Stop the session to update.").font(.callout).foregroundStyle(.secondary)
-              } else if let error = model.updates.installError {
-                Text(error).font(.callout).foregroundStyle(.secondary)
-              }
-            } else {
-              HStack {
-                Text(model.updates.feedback ?? "Awake \(model.updates.installed)")
-                  .font(.callout).foregroundStyle(.secondary)
-                  .contentTransition(.opacity)
-                  .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: model.updates.feedback)
-                Spacer()
-                Button("Check for Updates") { model.updates.check() }
-                  .buttonStyle(.bordered).buttonBorderShape(.capsule).fixedSize()
-              }
-            }
+            UpdateRow(model: model)
           }.padding(.vertical, 8)
         }
       }
@@ -213,6 +190,53 @@ struct Panel: View {
       }.buttonStyle(.plain).frame(minHeight: 22).padding(.vertical, 6)
     }.toggleStyle(.switch).controlSize(.small).font(.body)
       .padding(.horizontal, 14).frame(width: 308).fixedSize(horizontal: false, vertical: true)
+  }
+}
+
+private struct UpdateRow: View {
+  let model: AwakeModel
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  private var available: Bool { model.updates.available != nil }
+  private var status: String {
+    if let version = model.updates.available { return "Awake \(version) available" }
+    return model.updates.feedback ?? "Awake \(model.updates.installed)"
+  }
+
+  private func performAction() {
+    if let version = model.updates.available {
+      model.installer.begin(version: version, model: model)
+    } else {
+      model.updates.check()
+    }
+  }
+
+  var body: some View {
+    HStack {
+      Text(status)
+        .font(.callout).foregroundStyle(available ? .primary : .secondary)
+        .lineLimit(1).contentTransition(.opacity)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: status)
+      Spacer(minLength: 2)
+      Button(action: performAction) {
+        Text(available ? "Update" : "Check for Updates")
+          .fontWeight(.medium)
+          .fixedSize().contentTransition(.opacity)
+          .foregroundStyle(available ? Color.white : .primary)
+          .padding(.horizontal, 10).frame(height: 22)
+          .background(available ? Color.accentColor : Color.primary.opacity(0.10), in: Capsule())
+          .contentShape(Capsule())
+      }
+      .buttonStyle(.plain)
+      .disabled(model.updates.installing || (available && model.active))
+    }
+    .frame(height: 22)
+    .animation(reduceMotion ? nil : .spring(duration: 0.36, bounce: 0.17), value: available)
+    if available && model.active {
+      Text("Stop the session to update.").font(.callout).foregroundStyle(.secondary)
+    } else if available, let error = model.updates.installError {
+      Text(error).font(.callout).foregroundStyle(.secondary)
+    }
   }
 }
 
