@@ -1,10 +1,10 @@
 # Awake
 
-Keep local agents running on a MacBook while the screen is dark. Pick ∞, 30m, 1h, 2h, 4h, 8h or 12h. Left-click the sun in the menu bar to start or stop.
+Keep local agents running on a MacBook while the screen is dark. Pick ∞, 30m, 1h, 2h, 4h, 8h or 12h. Left-click the coffee cup in the menu bar to start or stop.
 
 ![Awake settings preview](Panel.png)
 
-**0.1.11 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
+**0.1.12 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
 
 ## Agent commands
 
@@ -69,3 +69,5 @@ See [Verification](VERIFICATION.md). For distribution, review the private lock A
 ## Menu behavior
 
 Awake uses the compact native popover from 0.1.6. On macOS 26 and later the selected duration uses SwiftUI Liquid Glass. Older systems use a static material fallback. Reduce Motion disables the sliding selection. The CLI launches in the background without hiding the app.
+
+The coffee cup is outlined while idle and filled during sessions. Settings expands in place. Reduce Motion skips the expansion animation. While the popover is open, a passive mouse-down monitor dismisses it for clicks elsewhere in the menu bar.

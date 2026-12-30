@@ -54,3 +54,7 @@ Removed the cross-window animation after observing the sun obscure the title and
 ## 0.1.11 · Native popover and Liquid Glass
 
 Restored the 0.1.6 popover and retained background CLI launching without the hidden flag. The 152 simulated checks and XPC test passed. Verified the installed package version, signature and inactive session. The live picker selected 12h and returned to Indefinitely. Reopening the popover confirmed that choice without starting a session.
+
+## 0.1.12 · Settings and menu bar
+
+An isolated native popover expanded from 232 to 369 points and returned to 232 points, with intermediate heights recorded in both directions. The top edge stayed within one point. The outside mouse monitor was removed after dismissal. Both coffee-cup symbols rendered at menu bar size. The 152 checks and XPC test passed.

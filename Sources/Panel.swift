@@ -19,6 +19,24 @@ private struct MenuAction: ButtonStyle {
   }
 }
 
+private struct DisclosureLayout: Layout {
+  var animatableData: CGFloat
+
+  func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    guard let content = subviews.first else { return .zero }
+    let size = content.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+    return CGSize(width: size.width, height: size.height * animatableData)
+  }
+
+  func placeSubviews(
+    in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
+  ) {
+    subviews.first?.place(
+      at: bounds.origin, anchor: .topLeading,
+      proposal: ProposedViewSize(width: bounds.width, height: nil))
+  }
+}
+
 struct Panel: View {
   @Bindable var model: AwakeModel
   @State private var history = false
@@ -150,35 +168,40 @@ struct Panel: View {
         }
       }.padding(.vertical, 8)
       Divider()
-      if model.showDetails {
-        VStack(spacing: 6) {
-          setting(
-            "Launch at login", nil, Binding(get: { model.login }, set: { model.setLogin($0) }))
-          setting("Start when plugged in", nil, $model.automatic)
-          HStack {
-            Text("Stop on battery at")
-            Spacer()
-            Picker("Stop on battery at", selection: $model.cutoff) {
-              ForEach(Array(stride(from: 5, through: 90, by: 5)), id: \.self) { n in
-                Text("\(n)%").tag(n)
-              }
-            }.labelsHidden().frame(width: 78)
-          }
-          setting("Hide icon when inactive", nil, $model.hide)
-          if model.hide {
-            Text("Open Awake again to bring the icon back.").foregroundStyle(.secondary).font(
-              .callout)
-          }
-          if model.automatic {
-            Text("Automatic sessions end when unplugged. Manual sessions keep their timer.").font(
-              .callout
-            ).foregroundStyle(.secondary)
-          }
-          Button("Login Items & Extensions…") { SMAppService.openSystemSettingsLoginItems() }
-            .buttonStyle(.link).frame(maxWidth: .infinity, alignment: .leading)
-        }.padding(.vertical, 8)
-        Divider()
-      }
+      DisclosureLayout(animatableData: model.showDetails ? 1 : 0) {
+        VStack(spacing: 0) {
+          VStack(spacing: 6) {
+            setting(
+              "Launch at login", nil, Binding(get: { model.login }, set: { model.setLogin($0) }))
+            setting("Start when plugged in", nil, $model.automatic)
+            HStack {
+              Text("Stop on battery at")
+              Spacer()
+              Picker("Stop on battery at", selection: $model.cutoff) {
+                ForEach(Array(stride(from: 5, through: 90, by: 5)), id: \.self) { n in
+                  Text("\(n)%").tag(n)
+                }
+              }.labelsHidden().frame(width: 78)
+            }
+            setting("Hide icon when inactive", nil, $model.hide)
+            if model.hide {
+              Text("Open Awake again to bring the icon back.").foregroundStyle(.secondary).font(
+                .callout)
+            }
+            if model.automatic {
+              Text("Automatic sessions end when unplugged. Manual sessions keep their timer.").font(
+                .callout
+              ).foregroundStyle(.secondary)
+            }
+            Button("Login Items & Extensions…") { SMAppService.openSystemSettingsLoginItems() }
+              .buttonStyle(.link).frame(maxWidth: .infinity, alignment: .leading)
+          }.padding(.vertical, 8)
+          Divider()
+        }
+      }.clipped()
+        .allowsHitTesting(model.showDetails)
+        .accessibilityHidden(!model.showDetails)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.21), value: model.showDetails)
       if history {
         VStack(alignment: .leading, spacing: 6) {
           if model.history.isEmpty { Text("No sessions yet") }

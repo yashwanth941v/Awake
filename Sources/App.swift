@@ -4,6 +4,7 @@ import SwiftUI
   let model = AwakeModel()
   let controls = ControlPort()
   let popover = NSPopover()
+  private var menuClicks: Any?
   private var item: NSStatusItem?
   static func main() {
     if CommandLine.arguments.dropFirst() == ["--internal-panel-worker"] { exit(PanelWorker.run()) }
@@ -34,9 +35,9 @@ import SwiftUI
     guard let button = item?.button else { return }
     button.target = self
     button.action = #selector(toggle)
-    button.sendAction(on: .leftMouseUp)
+    button.sendAction(on: .leftMouseDown)
     button.image = NSImage(
-      systemSymbolName: model.active ? "sun.max.fill" : "sun.horizon",
+      systemSymbolName: model.active ? "cup.and.saucer.fill" : "cup.and.saucer",
       accessibilityDescription: "Awake")
     button.toolTip = "Awake"
   }
@@ -49,8 +50,26 @@ import SwiftUI
     model.opened()
     popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
     popover.contentViewController?.view.window?.makeKey()
+    // Transient popovers can miss clicks consumed by another app's menu tracking.
+    // Observe only while open. Awake's own button goes through toggle() above.
+    if popover.isShown, menuClicks == nil {
+      menuClicks = NSEvent.addGlobalMonitorForEvents(matching: [
+        .leftMouseDown, .rightMouseDown, .otherMouseDown,
+      ]) { [weak self] _ in
+        let point = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(point) }),
+          point.y >= screen.frame.maxY
+            - max(NSStatusBar.system.thickness, screen.safeAreaInsets.top)
+        else { return }
+        self?.popover.performClose(nil)
+      }
+    }
   }
   func popoverDidClose(_ notification: Notification) {
+    if let menuClicks {
+      NSEvent.removeMonitor(menuClicks)
+      self.menuClicks = nil
+    }
     model.manualReveal = false
     model.refreshVisibility()
   }
