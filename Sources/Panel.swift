@@ -184,6 +184,7 @@ private struct DurationSegments: NSViewRepresentable {
   private static let choices = DurationChoice.allCases
 
   @MainActor final class Coordinator: NSObject {
+    var lastSelection: DurationChoice?
     var binding: Binding<DurationChoice>
     init(_ binding: Binding<DurationChoice>) { self.binding = binding }
     @objc func changed(_ sender: NSSegmentedControl) {
@@ -200,7 +201,6 @@ private struct DurationSegments: NSViewRepresentable {
       labels: Self.choices.map { $0 == .forever ? "∞" : $0.title },
       trackingMode: .selectOne, target: context.coordinator,
       action: #selector(Coordinator.changed(_:)))
-    control.isContinuous = false
     control.controlSize = .large
     control.font = .systemFont(ofSize: 13, weight: .medium)
     control.segmentDistribution = .fillEqually
@@ -222,10 +222,43 @@ private struct DurationSegments: NSViewRepresentable {
     return control
   }
 
+  private func labelImage(_ choice: DurationChoice, selected: Bool) -> NSImage {
+    let alpha: CGFloat = selected ? 1 : 0.74
+    let title = choice.title
+    let image = NSImage(size: NSSize(width: 32, height: 18), flipped: false) { rect in
+      let color = NSColor.labelColor.withAlphaComponent(NSColor.labelColor.alphaComponent * alpha)
+      if choice == .forever, let symbol = NSImage(systemSymbolName: "infinity", accessibilityDescription: nil)?
+        .withSymbolConfiguration(.init(pointSize: 12, weight: .medium)) {
+        let size = symbol.size
+        symbol.draw(at: NSPoint(x: round(rect.midX - size.width / 2), y: round(rect.midY - size.height / 2)),
+          from: .zero, operation: .sourceOver, fraction: 1)
+        color.setFill()
+        rect.fill(using: .sourceIn)
+      } else {
+        let text = NSAttributedString(string: title, attributes: [
+          .font: NSFont.systemFont(ofSize: 13, weight: .medium), .foregroundColor: color])
+        let size = text.size()
+        text.draw(at: NSPoint(x: round(rect.midX - size.width / 2), y: round(rect.midY - size.height / 2)))
+      }
+      return true
+    }
+    image.cacheMode = .never
+    return image
+  }
+
   func updateNSView(_ control: NSSegmentedControl, context: Context) {
     context.coordinator.binding = $selection
     if let index = Self.choices.firstIndex(of: selection), control.selectedSegment != index {
       control.selectedSegment = index
+    }
+    if context.coordinator.lastSelection != selection {
+      context.coordinator.lastSelection = selection
+      for (i, choice) in Self.choices.enumerated() {
+        let image = labelImage(choice, selected: choice == selection)
+        image.accessibilityDescription = control.toolTip(forSegment: i)
+        control.setLabel("", forSegment: i)
+        control.setImage(image, forSegment: i)
+      }
     }
   }
 }
