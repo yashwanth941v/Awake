@@ -43,3 +43,7 @@ After ./build.sh, run the probe with the same macOS toolchain in a logged-in des
 swiftc -swift-version 6 -I build build/libPortal.a Sources/{MenuSun,DisplayHold,PanelDimmer,Control,DisplaySleep,Model,Policy,Shared,Panel}.swift Tests/MenuProbe.swift -o build/menu-probe
 build/menu-probe
 ```
+
+## 0.1.8 · Borderless menu
+
+The 0.1.7 installed popover opened without a detectable Portal overlay. A matched menu probe showed the transition starting only after the native popover finished opening. A dedicated borderless panel now drives opacity and Portal progress together. The first prototype opened at zero size. Using intrinsic sizing produced the overlay on the first animation frame. In the isolated optimized test the panel expanded from 206 to 343 points and back without moving its top edge. A mid-close reversal ended fully open. The last close removed the overlay and hid the panel.
