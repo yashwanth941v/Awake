@@ -4,6 +4,7 @@ import Observation
 import ServiceManagement
 
 @MainActor @Observable final class AwakeModel {
+  let updates = UpdateChecker()
   private let prefs = UserDefaults.standard
   private var link: NSXPCConnection?
   private var linkID = UUID()

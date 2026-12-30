@@ -30,6 +30,7 @@ import SwiftUI
     model.visibility = { [weak self] show in self?.display(show) }
     model.launch()
     controls.listen(model)
+    model.updates.schedule()
   }
   func display(_ visible: Bool) {
     if visible || popover.isShown {

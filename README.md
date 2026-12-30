@@ -4,7 +4,7 @@ Keep local agents running on a MacBook while the screen is dark. Pick ∞, 30m, 
 
 ![Awake settings preview](Panel.png)
 
-**0.1.42 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
+**0.1.43 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
 
 ## Install the agent skill
 
@@ -60,6 +60,12 @@ awake --version    # installed CLI version
 - At or below the battery cutoff, Start stays disabled until you connect power or the battery rises above the cutoff.
 - With the switch off, closing the lid in a verified closed-lid session also requests sleep if the built-in display is the only online display and is active, awake and unmirrored. Input can wake the screen again. Awake leaves locking to macOS. A locked desktop can block GUI agents while background work continues.
 - Upgrading from the old sleep or lock action sets **Prevent display sleep** to off. Awake no longer forces an immediate lock. Lock manually before leaving if your Mac has a password delay.
+
+## Updates
+
+Settings shows the installed version and **Check for Updates**. Monthly checks are on by default and can be turned off. Awake checks GitHub on first launch, then one calendar month after each successful check while running, or at the next launch if overdue. Failed checks retry after a day. Manual checks work with automatic checks off.
+
+The menu bar app requests public release metadata from GitHub without sending session details. It looks at the latest 30 entries for stable X.Y.Z or vX.Y.Z releases with an `Awake-X.Y.Z-arm64.pkg` asset. An available update links to the [release page](https://github.com/yashwanth941v/awake/releases). Awake never downloads or runs an installer automatically. With the lid open, save your work and stop the session before quitting Awake to install the matching app, CLI and helper.
 
 ## Build and verify
 

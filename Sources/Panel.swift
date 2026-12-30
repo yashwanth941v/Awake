@@ -125,6 +125,10 @@ struct Panel: View {
             .padding(.top, 6)
         }
       }.padding(.vertical, 8)
+      if let version = model.updates.available {
+        Link("View Awake \(version) on GitHub ↗", destination: UpdateChecker.releases)
+          .padding(.bottom, 8)
+      }
       disclosure(model.showDetails) {
         VStack(spacing: 0) {
           Divider().opacity(model.showDetails ? 1 : 0)
@@ -147,6 +151,17 @@ struct Panel: View {
                 expanded: model.hide)
               settingsNote("Unplugging only stops sessions that started automatically.",
                 expanded: model.automatic)
+            }
+            Divider()
+            setting("Check for updates monthly", nil, Binding(get: { model.updates.monthly }, set: { model.updates.monthly = $0 }))
+              .help("Checks GitHub Releases. Nothing installs automatically.")
+            HStack {
+              Text(model.updates.feedback ?? "Awake \(model.updates.installed)")
+                .font(.callout).foregroundStyle(.secondary)
+              Spacer()
+              Button(model.updates.checking ? "Checking…" : "Check for Updates") {
+                model.updates.check()
+              }.disabled(model.updates.checking)
             }
           }.padding(.vertical, 8)
         }
