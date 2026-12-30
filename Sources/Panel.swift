@@ -180,6 +180,7 @@ struct Panel: View {
 }
 
 private struct DurationSegments: NSViewRepresentable {
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Binding var selection: DurationChoice
   private static let choices = DurationChoice.allCases
 
@@ -197,53 +198,32 @@ private struct DurationSegments: NSViewRepresentable {
   final class Picker: NSSegmentedControl {
     private var emphasis = Array(repeating: CGFloat(-1), count: DurationChoice.allCases.count)
 
-    func highlight(_ position: CGFloat) {
-      for (i, choice) in DurationChoice.allCases.enumerated() {
-        let value = max(0, 1 - abs(CGFloat(i) - position))
-        guard emphasis[i] != value else { continue }
-        emphasis[i] = value
-        let image = DurationSegments.labelImage(choice, emphasis: value)
-        image.accessibilityDescription = toolTip(forSegment: i)
-        setImage(image, forSegment: i)
+    private var fade: Task<Void, Never>?
+
+    func highlightSelection(animated: Bool) {
+      fade?.cancel()
+      let start = emphasis
+      let selected = selectedSegment
+      func draw(_ progress: CGFloat) {
+        for (i, choice) in DurationChoice.allCases.enumerated() {
+          let target: CGFloat = i == selected ? 1 : 0
+          let value = start[i] + (target - start[i]) * progress
+          guard emphasis[i] != value else { continue }
+          emphasis[i] = value
+          let image = DurationSegments.labelImage(choice, emphasis: value)
+          image.accessibilityDescription = toolTip(forSegment: i)
+          setImage(image, forSegment: i)
+        }
       }
-    }
-
-    // Let AppKit own the glass and the commit. Overriding mouseDown breaks tab dragging.
-    private var monitor: Any?
-    private var tracking = false
-
-    override func viewWillMove(toWindow newWindow: NSWindow?) {
-      super.viewWillMove(toWindow: newWindow)
-      if let monitor {
-        NSEvent.removeMonitor(monitor)
-        self.monitor = nil
-      }
-      finishPreview()
-      guard #available(macOS 27, *), newWindow != nil else { return }
-      monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
-        self?.preview(event)
-        return event
-      }
-    }
-
-    private func finishPreview() {
-      guard tracking else { return }
-      tracking = false
-      highlight(CGFloat(selectedSegment))
-    }
-
-    private func preview(_ event: NSEvent) {
-      if event.type == .leftMouseDown {
-        finishPreview()
-        tracking = event.window === window && bounds.contains(convert(event.locationInWindow, from: nil))
-      } else if tracking && event.type == .leftMouseUp {
-        DispatchQueue.main.async { [weak self] in self?.finishPreview() }
-      } else if tracking && event.window === window {
-        let x = convert(event.locationInWindow, from: nil).x
-        let fraction = (x - bounds.minX) / bounds.width
-        let position = (userInterfaceLayoutDirection == .rightToLeft ? 1 - fraction : fraction)
-          * CGFloat(segmentCount) - 0.5
-        highlight(min(CGFloat(segmentCount - 1), max(0, position)))
+      guard animated else { draw(1); return }
+      fade = Task {
+        let began = CACurrentMediaTime()
+        while !Task.isCancelled {
+          let t = min(1, (CACurrentMediaTime() - began) / 0.14)
+          draw(t * t * (3 - 2 * t))
+          if t == 1 { return }
+          try? await Task.sleep(for: .milliseconds(16))
+        }
       }
     }
   }
@@ -264,7 +244,7 @@ private struct DurationSegments: NSViewRepresentable {
     if #available(macOS 27, *) { control.role = .tabs }
     control.setAccessibilityLabel("Session duration")
     for (i, choice) in Self.choices.enumerated() {
-      control.setWidth(choice == .half || choice == .twelve ? 41 : 32, forSegment: i)
+      control.setWidth(choice == .half || choice == .twelve ? 43 : 32, forSegment: i)
       control.setLabel("", forSegment: i)
       let label = switch choice {
       case .forever: "Indefinitely"
@@ -309,8 +289,8 @@ private struct DurationSegments: NSViewRepresentable {
       control.selectedSegment = index
     }
     if context.coordinator.lastSelection != selection {
+      control.highlightSelection(animated: context.coordinator.lastSelection != nil && !reduceMotion)
       context.coordinator.lastSelection = selection
-      control.highlight(CGFloat(control.selectedSegment))
     }
   }
 }
