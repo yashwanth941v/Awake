@@ -4,7 +4,7 @@ Keep local agents running on a MacBook while the screen is dark. Pick ∞, 30m, 
 
 ![Awake settings preview](Panel.png)
 
-**0.1.33 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
+**0.1.34 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
 
 ## Agent commands
 
@@ -45,6 +45,8 @@ Use Xcode 27 or newer with Swift 6 and macOS developer tools. Run from this dire
 ./build.sh
 pkgutil --payload-files build/Awake.pkg
 ```
+
+Edit [Awake.icon](Packaging/Awake.icon) in Icon Composer. The build compiles the SVG and glass effects alongside the menu symbols and generates a fallback icon for older macOS versions.
 
 Builds target the host architecture. The installer pairs each app with a helper that accepts that exact signed build. Rebuild and install them together. The app uses a normal IOKit idle assertion. [Apple documents that lid close can still cause sleep](https://developer.apple.com/documentation/iokit/kiopmassertiontypepreventuseridlesystemsleep).
 
