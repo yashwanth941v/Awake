@@ -22,8 +22,21 @@ cp -R Skills "$app/Contents/Resources/"
 cp Packaging/Info.plist "$app/Contents/"
 cp "Packaging/$helper.plist" "$lib/LaunchDaemons/"
 flags=(-swift-version 6 -target "$(uname -m)-apple-macos14" -O -module-cache-path "$out/release-cache")
-swiftc "${flags[@]}" Sources/*.swift -o "$app/Contents/MacOS/Awake"
-sign=(--force --sign "${SIGN_IDENTITY:--}" --options runtime)
+identity="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | awk '/"Apple Development:/{print $2;exit}')}"
+if [[ -z "$identity" || "$identity" == "-" ]]; then
+  echo "Sparkle needs a team signing identity. Select Apple Development for local builds or Developer ID Application for distribution." >&2
+  exit 1
+fi
+sign=(--force --sign "$identity" --options runtime)
+Tools/sparkle.sh "$stage/tools"
+framework="$app/Contents/Frameworks/Sparkle.framework"
+mkdir -p "$app/Contents/Frameworks"
+ditto "$stage/tools/Sparkle.framework" "$framework"
+cp "$stage/tools/LICENSE" "$app/Contents/Resources/Sparkle-LICENSE"
+for part in "$framework"/Versions/B/{XPCServices/*.xpc,Updater.app,Autoupdate} "$framework"; do
+  codesign "${sign[@]}" "$part"
+done
+swiftc "${flags[@]}" -F "$stage/tools" -Xlinker -rpath -Xlinker @executable_path/../Frameworks Sources/*.swift -o "$app/Contents/MacOS/Awake"
 codesign "${sign[@]}" "$app"
 mkdir -p "$root/usr/local/bin"
 version="$(plutil -extract CFBundleShortVersionString raw Packaging/Info.plist)"
@@ -38,7 +51,7 @@ echo 'let clientRequirement = #"'"$req"'"#' > "$stage/Requirement.swift"
 swiftc "${flags[@]}" Sources/{Policy,Shared}.swift Helper/*.swift "$stage/Requirement.swift" -o "$lib/PrivilegedHelperTools/$helper"
 codesign "${sign[@]}" --identifier "$helper" "$lib/PrivilegedHelperTools/$helper"
 codesign --verify --strict "$lib/PrivilegedHelperTools/$helper"
-codesign --verify --strict "$app"
+codesign --verify --deep --strict "$app"
 plutil -lint "$app/Contents/Info.plist" "$lib/LaunchDaemons/$helper.plist"
 pkgbuild --analyze --root "$root" "$stage/components.plist"
 /usr/bin/plutil -replace 0.BundleIsRelocatable -bool NO "$stage/components.plist"

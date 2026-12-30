@@ -5,6 +5,7 @@ import ServiceManagement
 
 @MainActor @Observable final class AwakeModel {
   let updates = UpdateChecker()
+  let installer = PackageUpdater()
   private let prefs = UserDefaults.standard
   private var link: NSXPCConnection?
   private var linkID = UUID()
@@ -244,6 +245,10 @@ import ServiceManagement
   }
   func start(_ origin: Session.Origin = .manual, requested: DurationChoice? = nil) {
     guard !active else { return }
+    guard !updates.installing else {
+      info = "Finish or cancel the update before starting a session."
+      return
+    }
     info = ""
     dimStatus = "idle"
     power = readPower()

@@ -7,10 +7,19 @@
 <key>CFBundleIconName</key><string>Awake</string>
 <key>CFBundleIconFile</key><string>Awake</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>45</string>
-<key>CFBundleShortVersionString</key><string>0.1.44</string>
+<key>CFBundleVersion</key><string>46</string>
+<key>CFBundleShortVersionString</key><string>0.1.45</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>AwakeCLI</key><string>/usr/local/bin/awake status</string>
+<key>SUFeedURL</key><string>https://github.com/yashwanth941v/awake/releases/latest/download/appcast.xml</string>
+<key>SUPublicEDKey</key><string>1cxS+Zsb9gUoz/59HXQsFbSYM9Nq+6V9c0D6fJziRH8=</string>
+<key>SUEnableAutomaticChecks</key><false/>
+<key>SUAllowsAutomaticUpdates</key><false/>
+<key>SUEnableSystemProfiling</key><false/>
+<key>SUVerifyUpdateBeforeExtraction</key><true/>
+<key>SURequireSignedFeed</key><true/>
+<key>SURequireFeedBundleIdentifier</key><true/>
+<key>SUAllowsPackageUpdates</key><true/>
 <key>LSUIElement</key><true/>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>

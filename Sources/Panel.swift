@@ -126,8 +126,20 @@ struct Panel: View {
         }
       }.padding(.vertical, 8)
       if let version = model.updates.available {
-        Link("View Awake \(version) on GitHub ↗", destination: UpdateChecker.releases)
-          .padding(.bottom, 8)
+        VStack(alignment: .leading, spacing: 4) {
+          HStack {
+            Text("Awake \(version) available")
+            Spacer()
+            Button("Update") { model.installer.begin(version: version, model: model) }
+              .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+              .disabled(model.active || model.updates.installing)
+          }
+          if model.active {
+            Text("Stop the session to update.").font(.callout).foregroundStyle(.secondary)
+          } else if let error = model.updates.installError {
+            Text(error).font(.callout).foregroundStyle(.secondary)
+          }
+        }.padding(.bottom, 8)
       }
       disclosure(model.showDetails) {
         VStack(spacing: 0) {
@@ -153,16 +165,18 @@ struct Panel: View {
                 expanded: model.automatic)
             }
             Divider()
-            setting("Check for updates monthly", nil, Binding(get: { model.updates.monthly }, set: { model.updates.monthly = $0 }))
-              .help("Checks GitHub Releases. Nothing installs automatically.")
+            setting("Auto-check for updates", nil, Binding(get: { model.updates.monthly }, set: { model.updates.monthly = $0 }))
+              .help("Checks GitHub Releases once a month. Nothing installs automatically.")
             HStack {
               Text(model.updates.feedback ?? "Awake \(model.updates.installed)")
                 .font(.callout).foregroundStyle(.secondary)
+                .contentTransition(.opacity)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: model.updates.feedback)
               Spacer()
-              Button(model.updates.checking ? "Checking…" : "Check for Updates") {
+              Button("Check for Updates") {
                 model.updates.check()
               }.buttonStyle(.bordered).buttonBorderShape(.capsule)
-                .disabled(model.updates.checking)
+                .fixedSize()
             }
           }.padding(.vertical, 8)
         }

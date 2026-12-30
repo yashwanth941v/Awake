@@ -4,7 +4,7 @@ Keep local agents running on a MacBook while the screen is dark. Pick ∞, 30m, 
 
 ![Awake settings preview](Panel.png)
 
-**0.1.44 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
+**0.1.45 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
 
 ## Install the agent skill
 
@@ -50,7 +50,7 @@ awake --version    # installed CLI version
 ## Using Awake
 
 - Save work and quit other sleep utilities before testing. The app refuses a closed-lid start while Amphetamine is running.
-- The installer adds Awake to Applications and a privileged background service to macOS. Installation needs an administrator. The test build is ad hoc signed and the package is unsigned. Keep macOS security protections enabled. Do not install if you cannot verify the source.
+- The installer adds Awake to Applications and a privileged background service to macOS. Installation needs an administrator. Local builds use Apple Development signing by default. The local installer package is unsigned and unnotarized. Keep macOS security protections enabled. Do not install if you cannot verify the source.
 - Open Awake, choose a duration and click Start. Wait for **Closed-lid mode on** before closing the lid. That message means macOS reported the override at the last check. It does not guarantee that a particular agent, network connection or display will work. If the helper is unavailable, you can explicitly turn off closed-lid mode for a lid-open session.
 - Launch at login and automatic start are off initially. Automatic sessions start on external power, including when enabled or launched while plugged in, and end on unplug. A manual stop stays stopped until the next power connection. Manual sessions keep their timer when unplugged. The battery stop defaults to 20%, adjustable from 5% to 30% in 5% steps.
 - Open Awake again from Applications or Spotlight to recover a hidden icon. There is no telemetry.
@@ -65,11 +65,11 @@ awake --version    # installed CLI version
 
 Settings shows the installed version and **Check for Updates**. Monthly checks are on by default and can be turned off. Awake checks GitHub on first launch, then one calendar month after each successful check while running, or at the next launch if overdue. Failed checks retry after a day. Manual checks work with automatic checks off.
 
-The menu bar app requests public release metadata from GitHub without sending session details. It looks at the latest 30 entries for stable X.Y.Z or vX.Y.Z releases with an `Awake-X.Y.Z-arm64.pkg` asset. An available update links to the [release page](https://github.com/yashwanth941v/awake/releases). Awake never downloads or runs an installer automatically. With the lid open, save your work and stop the session before quitting Awake to install the matching app, CLI and helper.
+Awake checks public GitHub release metadata without sending session details. When a newer stable release is available, open the lid, stop any active session and click **Update**. Sparkle verifies the signed feed and installer, then handles installation and relaunch. The package updates the app, CLI and privileged helper together. Expect a macOS administrator prompt. Users never need access to a release signing key. Automatic checks never install updates on their own.
 
 ## Build and verify
 
-Use Xcode 27 or newer with Swift 6 and macOS developer tools. Run from this directory.
+Use Xcode 27 or newer with Swift 6 and macOS developer tools. Local builds need an Apple Development signing identity in Keychain for hardened runtime library validation. The build downloads Sparkle 2.11.2 and checks its SHA-256 digest. Run from this directory.
 
 ```sh
 ./test.sh
@@ -96,6 +96,12 @@ Turn off Launch at login, stop the session, verify normal sleep and quit Awake. 
 ## Release gate
 
 See [Verification](VERIFICATION.md). For distribution, review the system-wide override, choose a license, set SIGN_IDENTITY and INSTALLER_IDENTITY to the appropriate Developer ID identities, then notarize and staple the resulting package. The local package should remain private until physical tests and independent review are complete.
+
+### Preparing a release
+
+Increment both version fields in Packaging/Info.plist. After signing, notarizing and stapling the final package, run `Tools/prepare-update.sh build` on the release Mac. This signs the package metadata and feed using the Sparkle private key in the publisher’s login Keychain. Keep that key private. Only its public counterpart ships in Awake. The script does not upload anything.
+
+Attach both `Awake-X.Y.Z-arm64.pkg` and `appcast.xml` unchanged to the same stable GitHub release tagged `vX.Y.Z` and mark it latest. Verify the upgrade from a previous build before announcing it.
 
 ## Menu behavior
 
