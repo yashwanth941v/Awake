@@ -4,7 +4,7 @@ Keep local agents running on a MacBook while the screen is dark. Pick ∞, 30m, 
 
 ![Awake settings preview](Panel.png)
 
-**0.1.31 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
+**0.1.32 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
 
 ## Agent commands
 
@@ -68,4 +68,4 @@ See [Verification](VERIFICATION.md). For distribution, review the system-wide ov
 
 The native segmented picker stays visible during sessions. Click or drag to a different preset to count from that moment, or select ∞ to remove the timer. This updates the running session in place and saves the selection for the next manual session. Automatic sessions still end on unplug. On macOS 27 or newer the AppKit segmented control uses the native tabs role. Older systems use standard segments. The CLI launches in the background without hiding the app.
 
-The menu bar laptop has closed eyes when idle and open eyes during an active session. Both custom symbols are in `Packaging/Symbols.xcassets` and compiled locally with Xcode. With Hide icon when inactive enabled, Awake waits 30 seconds after becoming idle or closing the popover. Opening the menu or starting a session cancels the pending hide. Settings expands in place. Reduce Motion skips the expansion animation. While the popover is open, a passive mouse-down monitor dismisses it for clicks elsewhere in the menu bar.
+The menu bar laptop has closed eyes when idle and open eyes during an active session. Both custom symbols are in `Packaging/Symbols.xcassets` and compiled locally with Xcode. With **Hide icon when no session is active** enabled, Awake waits 30 seconds after becoming idle or closing the popover. Opening the menu or starting a session cancels the pending hide. Settings expands in place. Reduce Motion skips the expansion animation. While the popover is open, a passive mouse-down monitor dismisses it for clicks elsewhere in the menu bar.

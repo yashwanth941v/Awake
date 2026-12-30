@@ -13,8 +13,9 @@ import ServiceManagement
   private var lastAC: Bool?
   private var wasClosed = false
   private var request: UUID?
-  private var sentAt = Date.distantPast
-  private var confirmed = Date.distantPast
+  private var timing = LeaseTiming()
+  private var uptime: TimeInterval { Double(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1e9 }
+  private var pendingSleep = PendingDisplaySleep()
   private var timer: Timer?
   var visibility: ((Bool) -> Void)?
   var active: Bool { session != nil }
@@ -46,6 +47,7 @@ import ServiceManagement
   var keepDisplay = false {
     didSet {
       prefs.set(keepDisplay, forKey: "keepDisplay")
+      pendingSleep.update(closed: wasClosed, enabled: sleepOnClose)
       reconcileDisplay()
     }
   }
@@ -79,7 +81,7 @@ import ServiceManagement
   private var sleepOnClose: Bool { closedMode && !keepDisplay }
   private(set) var requestingDisplay = false
   private func sleepDisplayOnLidClose() {
-    guard !requestingDisplay else { return }
+    guard pendingSleep.consume(verified: verified), !requestingDisplay else { return }
     requestingDisplay = true
     Task {
       defer { requestingDisplay = false }
@@ -218,16 +220,13 @@ import ServiceManagement
     reconcileDisplay()
     if justClosed && wantsDisplay { dimStatus = "pending" }
     dimIfReady()
-    if DisplayPolicy.onClose(
-      enabled: sleepOnClose, justClosed: justClosed, lidMode: closedMode, verified: verified,
-      eligible: DisplaySleep.builtInOnly())
-    {
-      sleepDisplayOnLidClose()
-    }
+    pendingSleep.update(closed: closed, enabled: sleepOnClose, justClosed: justClosed)
+    sleepDisplayOnLidClose()
     guard closedMode else { return }
-    if request != nil && now.timeIntervalSince(sentAt) > 9 {
+    if force { timing.changed() }
+    if request != nil && timing.overdue(at: uptime) {
       fail("The helper didn’t respond. Keep the lid open and try again.")
-    } else if request == nil && (force || justClosed || now.timeIntervalSince(confirmed) >= 10) {
+    } else if request == nil && (justClosed || timing.due(at: uptime)) {
       renew()
     }
   }
@@ -270,6 +269,8 @@ import ServiceManagement
   func stop() {
     clearStartupFeedback()
     session = nil
+    timing = LeaseTiming()
+    pendingSleep = PendingDisplaySleep()
     verified = false
     reconcileDisplay()
     request = nil
@@ -339,7 +340,7 @@ import ServiceManagement
     guard let session else { return }
     let id = UUID()
     request = id
-    sentAt = Date()
+    timing.sent(at: uptime)
     let service =
       connection().remoteObjectProxyWithErrorHandler { @Sendable [weak self] _ in
         Task { @MainActor in
@@ -357,9 +358,14 @@ import ServiceManagement
           self.fail(result)
           return
         }
-        self.confirmed = Date()
+        self.timing.confirmed(at: self.uptime, seconds: seconds)
+        if self.timing.refreshQueued {
+          self.renew()
+          return
+        }
         self.verified = true
         self.dimIfReady()
+        self.sleepDisplayOnLidClose()
         self.helperReady = true
       }
     }
@@ -397,6 +403,7 @@ extension AwakeModel {
         let candidate = Session(d, origin: .manual, now: Date())
         if let end = session?.end, candidate.end == nil || candidate.end! > end {
           session = candidate
+          tick(force: true)
           action = "extended"
         } else {
           action = "unchanged"
@@ -407,7 +414,7 @@ extension AwakeModel {
     let disabled = sleepDisabled()
     let protected =
       active && closedMode && verified && disabled == true
-      && Date().timeIntervalSince(confirmed) < 25
+      && timing.current(at: uptime)
     var result: [String: Any] = [
       "ok": error == nil, "action": action, "active": active, "protected": protected,
       "closedMode": closedMode, "batteryCutoff": cutoff, "lidClosed": lidClosed() as Any,

@@ -97,20 +97,43 @@ import Foundation
     expect(!c.simulated && !c.state.restoring)
     expect(DisplayPolicy.arguments == ["displaysleepnow"])
     for flags in 0..<16 {
-      let a = flags & 1 != 0
-      let b = flags & 2 != 0
-      let c = flags & 4 != 0
-      let d = flags & 8 != 0
-      expect(
-        !DisplayPolicy.onClose(
-          enabled: a, justClosed: false, lidMode: b, verified: c, eligible: d))
-      expect(
-        DisplayPolicy.onClose(enabled: a, justClosed: b, lidMode: c, verified: d, eligible: true)
-          == (flags == 15))
+      var sleep = PendingDisplaySleep()
+      let closed = flags & 1 != 0
+      let enabled = flags & 2 != 0
+      let justClosed = flags & 4 != 0
+      let verified = flags & 8 != 0
+      sleep.update(closed: closed, enabled: enabled, justClosed: justClosed)
+      expect(sleep.consume(verified: verified) == (flags == 15))
+      // A late verification may deliver the original event once, never twice.
+      sleep.update(closed: closed, enabled: enabled)
+      expect(sleep.consume(verified: true) == (flags == 7))
+      expect(!sleep.consume(verified: true))
     }
-    expect(
-      !DisplayPolicy.onClose(
-        enabled: true, justClosed: true, lidMode: true, verified: true, eligible: false))
+    for reopen in [true, false] {
+      var sleep = PendingDisplaySleep()
+      sleep.update(closed: true, enabled: true, justClosed: true)
+      sleep.update(closed: !reopen, enabled: reopen)
+      expect(!sleep.consume(verified: true))
+    }
+
+    var timing = LeaseTiming()
+    expect(!timing.current(at: 0))
+    timing.sent(at: 0)
+    expect(!timing.overdue(at: 9) && timing.overdue(at: 10))
+    timing.confirmed(at: 1, seconds: 4)
+    expect(timing.current(at: 3) && !timing.current(at: 4))
+    expect(!timing.due(at: 3))
+    timing.changed()
+    expect(timing.due(at: 3) && !timing.current(at: 3))
+    timing.sent(at: 3)
+    timing.changed()  // Retime again with the previous reply still in flight.
+    timing.confirmed(at: 4, seconds: 5)
+    expect(timing.refreshQueued && !timing.current(at: 4))
+    timing.sent(at: 4)
+    timing.confirmed(at: 5, seconds: 35)
+    expect(timing.current(at: 5) && !timing.refreshQueued)
+    expect(!timing.due(at: 14) && timing.due(at: 15))
+    expect(!timing.current(at: 30))
     expect(DurationChoice.allCases.map(\.rawValue) == [0, 30, 60, 120, 240, 480, 720])
     expect(ControlCommand(["start", "15m"]) == nil)
     expect(ControlCommand(["start", "12h"]) == .start(.twelve))

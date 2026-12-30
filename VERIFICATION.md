@@ -66,3 +66,11 @@ An isolated native popover expanded from 232 to 369 points and returned to 232 p
 ## 0.1.15–0.1.16 · Native tab sizing and delayed hide
 
 The compact AppKit tabs were enlarged to a 28-point capsule. The preview shows seven evenly spaced choices and a centered infinity symbol. The 30-second hide test cancelled the first request and removed the idle item about 32 seconds after the second request. System scheduling can delay the callback. Empty menu-bar dismissal needs a physical click test. 257 simulated checks and XPC recovery passed.
+
+## 0.1.32 · Session timing and installed build
+
+- Reproduced a late CLI extension with four seconds left on the helper grant. The model now requests a fresh 35-second grant, including when an earlier request is still in flight. A simulated lid close during startup now produces one display sleep request after verification, or zero if the lid reopens first.
+- 341 checks passed, plus anonymous XPC disconnect recovery. Swift 6 type checks passed with warnings treated as errors for the app, CLI and helper. Checked the delayed startup and low-battery previews.
+- On an Apple silicon Mac with the lid open and AC connected, the installed app started a 30-minute session, rejected a duplicate start, extended to one hour and preserved the deadline on a shorter ensure. All 27 samples over 52 seconds reported protection. Independent power readings showed SleepDisabled 1 at 0, 26 and 52 seconds.
+- Stop returned SleepDisabled to 0. No Awake assertion or recovery marker remained. The helper stayed on its first run. Installed executable files matched the staged build and passed local signature verification.
+- The installer is unsigned and binaries are ad hoc signed. This run did not exercise lid movement, screen locking, overnight use, physical battery cutoff, an OS upgrade or uninstallation.

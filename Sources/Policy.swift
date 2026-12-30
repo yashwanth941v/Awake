@@ -78,6 +78,50 @@ struct GuardState {
   }
 }
 
+// Track timeouts independently of wall-clock adjustments. A changed duration
+// or battery limit needs a new grant even if the previous request is in flight.
+struct LeaseTiming {
+  private(set) var refreshQueued = false
+  private var awaitingRefresh = false
+  private var sentAt: TimeInterval = 0
+  private var confirmedAt: TimeInterval?
+  private var validUntil: TimeInterval = 0
+
+  mutating func changed() {
+    refreshQueued = true
+    awaitingRefresh = true
+  }
+  mutating func sent(at now: TimeInterval) {
+    refreshQueued = false
+    sentAt = now
+  }
+  mutating func confirmed(at now: TimeInterval, seconds: TimeInterval) {
+    confirmedAt = now
+    validUntil = sentAt + min(35, seconds)
+    awaitingRefresh = refreshQueued
+  }
+  func overdue(at now: TimeInterval) -> Bool { now - sentAt > 9 }
+  func due(at now: TimeInterval) -> Bool {
+    refreshQueued || (confirmedAt.map { now - $0 >= 10 } ?? true)
+  }
+  func current(at now: TimeInterval) -> Bool {
+    !awaitingRefresh && now < validUntil && (confirmedAt.map { now - $0 < 25 } == true)
+  }
+}
+
+struct PendingDisplaySleep {
+  private var pending = false
+  mutating func update(closed: Bool, enabled: Bool, justClosed: Bool = false) {
+    if !closed || !enabled { pending = false }
+    else if justClosed { pending = true }
+  }
+  mutating func consume(verified: Bool) -> Bool {
+    guard pending && verified else { return false }
+    pending = false
+    return true
+  }
+}
+
 enum DisplayPolicy {
   static let frames = 12
   static func brightness(_ initial: Float, step: Int) -> Float {
@@ -90,12 +134,6 @@ enum DisplayPolicy {
   }
   static func initialDisplay(saved: Bool, legacyAction: String?) -> Bool {
     saved && legacyAction != "sleepDisplay" && legacyAction != "lockScreen"
-  }
-  static func onClose(
-    enabled: Bool, justClosed: Bool, lidMode: Bool, verified: Bool,
-    eligible: @autoclosure () -> Bool
-  ) -> Bool {
-    enabled && justClosed && lidMode && verified && eligible()
   }
 }
 
