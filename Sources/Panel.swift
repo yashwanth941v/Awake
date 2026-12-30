@@ -194,10 +194,64 @@ private struct DurationSegments: NSViewRepresentable {
     }
   }
 
+  final class Picker: NSSegmentedControl {
+    private var emphasis = Array(repeating: CGFloat(-1), count: DurationChoice.allCases.count)
+
+    func highlight(_ position: CGFloat) {
+      for (i, choice) in DurationChoice.allCases.enumerated() {
+        let value = max(0, 1 - abs(CGFloat(i) - position))
+        guard emphasis[i] != value else { continue }
+        emphasis[i] = value
+        let image = DurationSegments.labelImage(choice, emphasis: value)
+        image.accessibilityDescription = toolTip(forSegment: i)
+        setImage(image, forSegment: i)
+      }
+    }
+
+    // Let AppKit own the glass and the commit. Overriding mouseDown breaks tab dragging.
+    private var monitor: Any?
+    private var tracking = false
+
+    override func viewWillMove(toWindow newWindow: NSWindow?) {
+      super.viewWillMove(toWindow: newWindow)
+      if let monitor {
+        NSEvent.removeMonitor(monitor)
+        self.monitor = nil
+      }
+      finishPreview()
+      guard #available(macOS 27, *), newWindow != nil else { return }
+      monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .leftMouseDragged, .leftMouseUp]) { [weak self] event in
+        self?.preview(event)
+        return event
+      }
+    }
+
+    private func finishPreview() {
+      guard tracking else { return }
+      tracking = false
+      highlight(CGFloat(selectedSegment))
+    }
+
+    private func preview(_ event: NSEvent) {
+      if event.type == .leftMouseDown {
+        finishPreview()
+        tracking = event.window === window && bounds.contains(convert(event.locationInWindow, from: nil))
+      } else if tracking && event.type == .leftMouseUp {
+        DispatchQueue.main.async { [weak self] in self?.finishPreview() }
+      } else if tracking && event.window === window {
+        let x = convert(event.locationInWindow, from: nil).x
+        let fraction = (x - bounds.minX) / bounds.width
+        let position = (userInterfaceLayoutDirection == .rightToLeft ? 1 - fraction : fraction)
+          * CGFloat(segmentCount) - 0.5
+        highlight(min(CGFloat(segmentCount - 1), max(0, position)))
+      }
+    }
+  }
+
   func makeCoordinator() -> Coordinator { Coordinator($selection) }
 
-  func makeNSView(context: Context) -> NSSegmentedControl {
-    let control = NSSegmentedControl(
+  func makeNSView(context: Context) -> Picker {
+    let control = Picker(
       labels: Self.choices.map { $0 == .forever ? "∞" : $0.title },
       trackingMode: .selectOne, target: context.coordinator,
       action: #selector(Coordinator.changed(_:)))
@@ -210,7 +264,8 @@ private struct DurationSegments: NSViewRepresentable {
     if #available(macOS 27, *) { control.role = .tabs }
     control.setAccessibilityLabel("Session duration")
     for (i, choice) in Self.choices.enumerated() {
-      control.setWidth(35, forSegment: i)
+      control.setWidth(choice == .half || choice == .twelve ? 41 : 32, forSegment: i)
+      control.setLabel("", forSegment: i)
       let label = switch choice {
       case .forever: "Indefinitely"
       case .half: "30 minutes"
@@ -222,13 +277,15 @@ private struct DurationSegments: NSViewRepresentable {
     return control
   }
 
-  private func labelImage(_ choice: DurationChoice, selected: Bool) -> NSImage {
-    let alpha: CGFloat = selected ? 1 : 0.74
+  private static func labelImage(_ choice: DurationChoice, emphasis: CGFloat) -> NSImage {
+    let alpha = 0.74 + 0.26 * emphasis
+    let medium = NSFont.Weight.medium.rawValue
+    let weight = NSFont.Weight(rawValue: medium + emphasis * (NSFont.Weight.semibold.rawValue - medium))
     let title = choice.title
     let image = NSImage(size: NSSize(width: 32, height: 18), flipped: false) { rect in
       let color = NSColor.labelColor.withAlphaComponent(NSColor.labelColor.alphaComponent * alpha)
       if choice == .forever, let symbol = NSImage(systemSymbolName: "infinity", accessibilityDescription: nil)?
-        .withSymbolConfiguration(.init(pointSize: 12, weight: .medium)) {
+        .withSymbolConfiguration(.init(pointSize: 12, weight: weight)) {
         let size = symbol.size
         symbol.draw(at: NSPoint(x: round(rect.midX - size.width / 2), y: round(rect.midY - size.height / 2)),
           from: .zero, operation: .sourceOver, fraction: 1)
@@ -236,7 +293,7 @@ private struct DurationSegments: NSViewRepresentable {
         rect.fill(using: .sourceIn)
       } else {
         let text = NSAttributedString(string: title, attributes: [
-          .font: NSFont.systemFont(ofSize: 13, weight: .medium), .foregroundColor: color])
+          .font: NSFont.systemFont(ofSize: 13, weight: weight), .foregroundColor: color])
         let size = text.size()
         text.draw(at: NSPoint(x: round(rect.midX - size.width / 2), y: round(rect.midY - size.height / 2)))
       }
@@ -246,19 +303,14 @@ private struct DurationSegments: NSViewRepresentable {
     return image
   }
 
-  func updateNSView(_ control: NSSegmentedControl, context: Context) {
+  func updateNSView(_ control: Picker, context: Context) {
     context.coordinator.binding = $selection
     if let index = Self.choices.firstIndex(of: selection), control.selectedSegment != index {
       control.selectedSegment = index
     }
     if context.coordinator.lastSelection != selection {
       context.coordinator.lastSelection = selection
-      for (i, choice) in Self.choices.enumerated() {
-        let image = labelImage(choice, selected: choice == selection)
-        image.accessibilityDescription = control.toolTip(forSegment: i)
-        control.setLabel("", forSegment: i)
-        control.setImage(image, forSegment: i)
-      }
+      control.highlight(CGFloat(control.selectedSegment))
     }
   }
 }
