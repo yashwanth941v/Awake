@@ -1,4 +1,3 @@
-import ServiceManagement
 import SwiftUI
 
 private struct MenuAction: ButtonStyle {
@@ -170,7 +169,7 @@ struct Panel: View {
       Divider()
       DisclosureLayout(animatableData: model.showDetails ? 1 : 0) {
         VStack(spacing: 0) {
-          VStack(spacing: 6) {
+          VStack(alignment: .leading, spacing: 6) {
             setting(
               "Launch at login", nil, Binding(get: { model.login }, set: { model.setLogin($0) }))
             setting("Start when plugged in", nil, $model.automatic)
@@ -181,7 +180,7 @@ struct Panel: View {
                 ForEach(Array(stride(from: 5, through: 90, by: 5)), id: \.self) { n in
                   Text("\(n)%").tag(n)
                 }
-              }.labelsHidden().frame(width: 78)
+              }.labelsHidden().fixedSize()
             }
             setting("Hide icon when inactive", nil, $model.hide)
             if model.hide {
@@ -193,8 +192,6 @@ struct Panel: View {
                 .callout
               ).foregroundStyle(.secondary)
             }
-            Button("Login Items & Extensions…") { SMAppService.openSystemSettingsLoginItems() }
-              .buttonStyle(.link).frame(maxWidth: .infinity, alignment: .leading)
           }.padding(.vertical, 8)
           Divider()
         }
@@ -212,7 +209,7 @@ struct Panel: View {
           .padding(.vertical, 8)
         Divider()
       }
-      HStack(spacing: 12) {
+      HStack(spacing: 19) {
         Button {
           model.showDetails.toggle()
           history = false
