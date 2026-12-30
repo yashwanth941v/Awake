@@ -24,6 +24,16 @@ struct Panel: View {
   @Bindable var model: AwakeModel
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+  private func disclosure<Content: View>(
+    _ expanded: Bool, @ViewBuilder content: () -> Content
+  ) -> some View {
+    DisclosureLayout(animatableData: expanded ? 1 : 0) { content() }
+      .clipped()
+      .allowsHitTesting(expanded)
+      .accessibilityHidden(!expanded)
+      .animation(reduceMotion ? nil : .smooth(duration: 0.34), value: expanded)
+  }
+
   private func setting(_ text: String, _ symbol: String?, _ binding: Binding<Bool>) -> some View {
     HStack(spacing: 9) {
       if let symbol { Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 19) }
@@ -62,37 +72,40 @@ struct Panel: View {
       Divider()
       DurationSegments(selection: $model.selectedDuration).controlSize(.large).frame(height: 32)
         .padding(.top, 10).padding(.bottom, 3)
-      VStack(spacing: 6) {
+      VStack(spacing: 0) {
         setting("Run Mac with lid closed", "laptopcomputer", $model.closedMode).disabled(
           model.active
         ).onChange(of: model.closedMode) { _, on in if on { model.probe() } }
-        if model.closedMode {
-          setting("Keep screen on", "display", $model.keepDisplay)
-            .disabled(model.requestingDisplay)
-            .help("Raise brightness manually after reopening. macOS controls screen locking.")
-          Text(model.keepDisplay
-            ? "Dims to 0% on close. May stay unlocked."
-            : "Closing the lid turns off the built-in screen.")
-            .font(.callout).foregroundStyle(.secondary)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .fixedSize(horizontal: false, vertical: true)
-          if !model.helperReady && !model.active {
-            HStack(alignment: .firstTextBaseline) {
-              Text("Awake needs its helper to run with the lid closed.").foregroundStyle(
-                .secondary)
-              Spacer()
-              Button("Retry") { model.probe() }
-            }.font(.callout)
-          }
+        disclosure(model.closedMode) {
+          VStack(spacing: 6) {
+            setting("Keep screen on", "display", $model.keepDisplay)
+              .disabled(model.requestingDisplay)
+              .help("Raise brightness manually after reopening. macOS controls screen locking.")
+            Text(model.keepDisplay
+              ? "Dims to 0% on close. May stay unlocked."
+              : "Closing the lid turns off the built-in screen.")
+              .font(.callout).foregroundStyle(.secondary)
+              .frame(maxWidth: .infinity, alignment: .leading)
+              .fixedSize(horizontal: false, vertical: true)
+            if !model.helperReady && !model.active {
+              HStack(alignment: .firstTextBaseline) {
+                Text("Awake needs its helper to run with the lid closed.").foregroundStyle(
+                  .secondary)
+                Spacer()
+                Button("Retry") { model.probe() }
+              }.font(.callout)
+            }
+          }.padding(.top, 6)
         }
         if !model.info.isEmpty {
           Text(model.info)
             .font(.callout).foregroundStyle(.orange).frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 6)
         }
       }.padding(.vertical, 8)
-      Divider()
-      DisclosureLayout(animatableData: model.showDetails ? 1 : 0) {
+      disclosure(model.showDetails) {
         VStack(spacing: 0) {
+          Divider().opacity(model.showDetails ? 1 : 0)
           VStack(alignment: .leading, spacing: 6) {
             setting(
               "Launch at login", nil, Binding(get: { model.login }, set: { model.setLogin($0) }))
@@ -118,12 +131,10 @@ struct Panel: View {
               ).foregroundStyle(.secondary)
             }
           }.padding(.vertical, 8)
-          Divider()
         }
-      }.clipped()
-        .allowsHitTesting(model.showDetails)
-        .accessibilityHidden(!model.showDetails)
-        .animation(reduceMotion ? nil : .smooth(duration: 0.34), value: model.showDetails)
+      }
+      // Keep the footer rule outside the clipped region throughout the reveal.
+      Divider()
       HStack(spacing: 19) {
         Button {
           model.showDetails.toggle()
