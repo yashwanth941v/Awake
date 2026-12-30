@@ -15,6 +15,9 @@ export SWIFT_MODULECACHE_PATH="$out/release-cache"
 swiftc -module-cache-path "$out/release-cache" Packaging/Icon.swift -o "$stage/icon"
 "$stage/icon" "$stage/Awake.iconset"
 iconutil -c icns "$stage/Awake.iconset" -o "$app/Contents/Resources/Awake.icns"
+xcrun actool --output-format human-readable-text --platform macosx --minimum-deployment-target 14.0 \
+  --target-device mac --compile "$app/Contents/Resources" Packaging/Symbols.xcassets
+test -s "$app/Contents/Resources/Assets.car"
 cp Packaging/Info.plist "$app/Contents/"
 cp "Packaging/$helper.plist" "$lib/LaunchDaemons/"
 flags=(-swift-version 6 -target "$(uname -m)-apple-macos14" -O -module-cache-path "$out/release-cache")
@@ -38,6 +41,6 @@ pkgbuild --analyze --root "$root" "$stage/components.plist"
 /usr/bin/plutil -replace 0.BundleIsRelocatable -bool NO "$stage/components.plist"
 args=()
 if [[ -n "${INSTALLER_IDENTITY:-}" ]]; then args=(--sign "$INSTALLER_IDENTITY"); fi
-pkgbuild --root "$root" --ownership recommended --identifier com.yashwanth.awake.pkg --version 0.1.13 --install-location / --component-plist "$stage/components.plist" --scripts Packaging/scripts ${args[@]+"${args[@]}"} "$out/Awake.pkg"
+pkgbuild --root "$root" --ownership recommended --identifier com.yashwanth.awake.pkg --version 0.1.14 --install-location / --component-plist "$stage/components.plist" --scripts Packaging/scripts ${args[@]+"${args[@]}"} "$out/Awake.pkg"
 pkgutil --payload-files "$out/Awake.pkg"
 echo "Built $out/Awake.pkg"

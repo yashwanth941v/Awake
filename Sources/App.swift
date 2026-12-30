@@ -36,9 +36,12 @@ import SwiftUI
     button.target = self
     button.action = #selector(toggle)
     button.sendAction(on: .leftMouseDown)
-    button.image = NSImage(
-      systemSymbolName: model.active ? "cup.and.saucer.fill" : "cup.and.saucer",
-      accessibilityDescription: "Awake")
+    let symbol = NSImage(named: model.active ? "AwakeLaptopActive" : "AwakeLaptopIdle")?
+      .withSymbolConfiguration(.init(pointSize: 14, weight: .medium))
+    symbol?.isTemplate = true
+    button.image =
+      symbol ?? NSImage(systemSymbolName: "laptopcomputer", accessibilityDescription: "Awake")
+    button.setAccessibilityLabel(model.active ? "Awake, session active" : "Awake, idle")
     button.toolTip = "Awake"
   }
   @objc func toggle() {
