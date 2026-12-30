@@ -10,6 +10,12 @@ import ServiceManagement
   private var assertion: IOPMAssertionID = 0
   @ObservationIgnored private var activity: NSObjectProtocol?
   private var session: Session?
+  private var startedBy = "menu"
+  private var lastStopReason: String?
+  private(set) var thermal = ThermalPressure(ProcessInfo.processInfo.thermalState)
+  private var amphetamineRunning: Bool {
+    !NSRunningApplication.runningApplications(withBundleIdentifier: "com.if.Amphetamine").isEmpty
+  }
   private var lastAC: Bool?
   private var wasClosed = false
   private var request: UUID?
@@ -125,7 +131,7 @@ import ServiceManagement
         lastAC = false
         tick()
       } else if session?.origin == .plugged {
-        stop()
+        stop(reason: "Automatic start turned off")
       }
     }
   }
@@ -153,6 +159,9 @@ import ServiceManagement
       let end =
         session.end.map { "Until " + $0.formatted(date: .omitted, time: .shortened) }
         ?? "Indefinitely"
+      if session.origin == .manual && session.end == nil && !power.ac {
+        return "Stops at \(cutoff)%"
+      }
       guard session.origin == .plugged else { return end }
       return session.end == nil ? "While plugged in" : end + " or until unplugged"
     }
@@ -204,6 +213,8 @@ import ServiceManagement
   }
   func tick(force: Bool = false) {
     let now = Date()
+    let pressure = ThermalPressure(ProcessInfo.processInfo.thermalState)
+    if pressure != thermal { thermal = pressure }
     let current = readPower()
     if current != power { power = current }
     let plug = current.ac && lastAC != true
@@ -213,8 +224,8 @@ import ServiceManagement
     wasClosed = closed
     if automatic && plug && !active { start(.plugged) }
     guard let session else { return }
-    if session.stopReason(current, limit: cutoff, now: now) != nil {
-      stop()
+    if let reason = session.stopReason(current, limit: cutoff, now: now) {
+      stop(reason: reason)
       return
     }
     reconcileDisplay()
@@ -236,11 +247,8 @@ import ServiceManagement
     dimStatus = "idle"
     power = readPower()
     guard !needsPower else { return }
-    if closedMode
-      && !NSRunningApplication.runningApplications(withBundleIdentifier: "com.if.Amphetamine")
-        .isEmpty
-    {
-      fail("Quit Amphetamine to use closed-lid mode.")
+    if closedMode && amphetamineRunning {
+      fail(LidReadiness.guidance("AMPHETAMINE_RUNNING"))
       return
     }
     var newID: IOPMAssertionID = 0
@@ -257,6 +265,7 @@ import ServiceManagement
     activity = ProcessInfo.processInfo.beginActivity(
       options: [.userInitiatedAllowingIdleSystemSleep],
       reason: "Monitor Awake lid protection and battery cutoff")
+    startedBy = origin == .plugged ? "automatic" : (requested == nil ? "menu" : "cli")
     session = Session(
       origin == .plugged ? .forever : (requested ?? duration), origin: origin, now: Date())
     reconcileDisplay()
@@ -266,7 +275,8 @@ import ServiceManagement
       renew()
     }
   }
-  func stop() {
+  func stop(reason: String = "Stopped") {
+    if active { lastStopReason = reason }
     clearStartupFeedback()
     session = nil
     timing = LeaseTiming()
@@ -289,7 +299,7 @@ import ServiceManagement
   }
   private func fail(_ reason: String) {
     info = reason
-    stop()
+    stop(reason: reason)
   }
   private func connection() -> NSXPCConnection {
     if let link { return link }
@@ -414,15 +424,21 @@ extension AwakeModel {
     let disabled = sleepDisabled()
     let currentPower = readPower()
     let closed = lidClosed()
-    let leaseCurrent = verified && timing.current(at: uptime)
+    let now = uptime
+    let pressure = ThermalPressure(ProcessInfo.processInfo.thermalState)
+    let conflict = amphetamineRunning
+    let leaseCurrent = verified && timing.current(at: now)
     let protected = active && closedMode && leaseCurrent && disabled == true
     let blockers = LidReadiness.blockers(session: session, closedMode: closedMode,
       leaseCurrent: leaseCurrent, disabled: disabled, closed: closed, power: currentPower,
-      cutoff: cutoff, now: Date())
+      cutoff: cutoff, now: Date(), amphetamineRunning: conflict, thermal: pressure)
     var result: [String: Any] = [
       "ok": error == nil, "action": action, "active": active, "protected": protected,
       "closedMode": closedMode, "batteryCutoff": cutoff, "lidClosed": closed as Any,
       "readyToCloseLid": blockers.isEmpty, "blockers": blockers,
+      "nextSteps": blockers.map(LidReadiness.guidance),
+      "thermalState": pressure.rawValue, "amphetamineRunning": conflict,
+      "helperConfirmationAgeSeconds": timing.confirmationAge(at: now).map { Int($0) } as Any,
       "externalPower": currentPower.ac, "batteryPercent": currentPower.percent as Any,
       "sleepDisabled": disabled as Any,
       "lidAction": sleepOnClose ? "sleepDisplay" : "nothing", "lockOnClose": false,
@@ -431,9 +447,12 @@ extension AwakeModel {
       "dimOnClose": closedMode && keepDisplay, "lastDimStatus": dimStatus,
     ]
     if let session {
+      result["startedBy"] = startedBy
+      result["stopConditions"] = session.stopConditions
       result["endsAt"] = session.end.map { ISO8601DateFormatter().string(from: $0) } as Any
       result["origin"] = session.origin == .plugged ? "plugged" : "manual"
     }
+    if !active, let lastStopReason { result["lastStopReason"] = lastStopReason }
     if let error { result["error"] = error } else if !info.isEmpty { result["message"] = info }
     return (try? JSONSerialization.data(withJSONObject: result)) ?? Data("{}".utf8)
   }

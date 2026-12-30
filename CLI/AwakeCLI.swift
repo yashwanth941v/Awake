@@ -26,7 +26,7 @@ import Foundation
           "preflight": "Read status and fail unless readyToCloseLid. Does not renew protection.",
           "start <duration>": "Start only if idle. Requires closed-lid mode.",
           "ensure <duration>": "Start or extend from now. Never poll this. Automatic sessions cannot extend.",
-          "display on|off": "Save the closed-lid display preference with permission. On dims to zero.",
+          "display on|off": "Save the closed-lid display preference with permission. On prevents display sleep and attempts to dim to zero.",
           "stop": "Shared session. Requires authorization. May sleep immediately if closed.",
           "version": "CLI version", "schema": "Command contract"
         ],
@@ -34,7 +34,14 @@ import Foundation
         "fields": [
           "ok": "bool: command succeeded", "active": "bool: session exists",
           "origin": "manual (UI or CLI) or plugged (automatic). Absent when idle.",
-          "endsAt": "ISO 8601 or null for no timer. Absent when idle.",
+          "endsAt": "ISO 8601 or null for no timer. Battery cutoff still applies.",
+          "startedBy": "menu, cli or automatic. The session is shared across callers.",
+          "stopConditions": "Active session limits: batteryCutoff, timer and/or unplug.",
+          "lastStopReason": "Most recent stop in this app run, when idle.",
+          "helperConfirmationAgeSeconds": "Whole seconds since last successful hold, or null.",
+          "thermalState": "nominal, fair, serious, critical or unknown. Serious and critical block preflight.",
+          "amphetamineRunning": "bool: app detected, not evidence of an active override.",
+          "nextSteps": "string[]: guidance in blockers order.",
           "sleepDisabled": "bool or null: system override, regardless of owner",
           "protected": "bool: active closed-lid session with recent helper confirmation and live override",
           "readyToCloseLid": "bool: protected, lid open, power and timer valid. No guarantee of GUI access.",
@@ -56,10 +63,11 @@ import Foundation
         awake schema | version         JSON contract or CLI version
         awake start 12h                Start a closed-lid session if none is running
         awake ensure 12h               Start or extend a session to at least 12 hours
-        awake display on|off           Set whether to keep the screen on with the lid closed
+        awake display on|off           Set display sleep prevention with the lid closed
         awake stop                     End the shared session
         Durations: 30m 1h 2h 4h 8h 12h forever
-        Display on dims the built-in screen to 0% at lid close. Raise brightness manually on reopen.
+        Display on tries to dim the built-in screen to 0% at lid close. Raise brightness manually on reopen.
+        Forever removes the timer. The battery cutoff still applies.
         Before closing the lid, require awake preflight to succeed.
         All agents share one session. Only stop it with permission. Your Mac may sleep if the lid is closed.
         """)
@@ -132,7 +140,8 @@ import Foundation
       if result["readyToCloseLid"] as? Bool != true {
         result["ok"] = false
         result["errorCode"] = "NOT_READY"
-        result["error"] = "Keep the lid open. Check blockers and run awake status."
+        result["error"] = (result["nextSteps"] as? [String])?.first
+          ?? "Check blockers and run awake status."
       }
     }
     if result["ok"] as? Bool != true && result["errorCode"] == nil {

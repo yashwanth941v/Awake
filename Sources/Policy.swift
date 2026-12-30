@@ -49,6 +49,12 @@ struct Session {
   func retimed(to choice: DurationChoice, now: Date) -> Session {
     Session(choice, origin: origin, now: now)
   }
+  var stopConditions: [String] {
+    var limits = ["batteryCutoff"]
+    if end != nil { limits.append("timer") }
+    if origin == .plugged { limits.append("unplug") }
+    return limits
+  }
   func stopReason(_ power: Power, limit: Int, now: Date) -> String? {
     if let end, now >= end { return "Timer finished" }
     if power.low(limit) {
@@ -99,6 +105,9 @@ struct LeaseTiming {
     confirmedAt = now
     validUntil = sentAt + min(35, seconds)
     awaitingRefresh = refreshQueued
+  }
+  func confirmationAge(at now: TimeInterval) -> TimeInterval? {
+    confirmedAt.map { max(0, now - $0) }
   }
   func overdue(at now: TimeInterval) -> Bool { now - sentAt > 9 }
   func due(at now: TimeInterval) -> Bool {
@@ -168,10 +177,44 @@ enum ControlCommand: Equatable {
 
 let controlName = "com.yashwanth.awake.control.\(getuid())"
 
+enum ThermalPressure: String {
+  case nominal, fair, serious, critical, unknown
+  init(_ state: ProcessInfo.ThermalState) {
+    switch state {
+    case .nominal: self = .nominal
+    case .fair: self = .fair
+    case .serious: self = .serious
+    case .critical: self = .critical
+    @unknown default: self = .unknown
+    }
+  }
+  var elevated: Bool { self == .serious || self == .critical }
+}
+
 enum LidReadiness {
+  static func guidance(_ code: String) -> String {
+    switch code {
+    case "LID_MODE_OFF": return "Turn on “Run Mac with lid closed” in Awake."
+    case "LID_UNKNOWN": return "Check the lid sensor with the lid fully open."
+    case "ALREADY_CLOSED": return "The lid is already closed. Check protection with awake status."
+    case "BATTERY_UNKNOWN", "BATTERY_CUTOFF": return "Connect power before closing the lid."
+    case "NO_SESSION": return "Start a session in Awake or use awake ensure with an authorized duration."
+    case "EXPIRED": return "The timer ended. Check whether another session is needed."
+    case "UNPLUGGED": return "Reconnect power for the automatic session."
+    case "LEASE_UNCONFIRMED": return "Wait for helper confirmation and retry awake preflight."
+    case "SLEEP_OVERRIDE_UNCONFIRMED": return "Check for other sleep utilities and retry awake preflight."
+    case "AMPHETAMINE_RUNNING": return "Quit Amphetamine before using closed-lid mode."
+    case "THERMAL_PRESSURE": return "Reduce the workload and let your Mac cool on a ventilated surface."
+    default: return "Check awake status."
+    }
+  }
+
   static func blockers(session: Session?, closedMode: Bool, leaseCurrent: Bool,
-    disabled: Bool?, closed: Bool?, power: Power, cutoff: Int, now: Date) -> [String] {
+    disabled: Bool?, closed: Bool?, power: Power, cutoff: Int, now: Date,
+    amphetamineRunning: Bool = false, thermal: ThermalPressure = .unknown) -> [String] {
     var reasons = [String]()
+    if thermal.elevated { reasons.append("THERMAL_PRESSURE") }
+    if closedMode && amphetamineRunning { reasons.append("AMPHETAMINE_RUNNING") }
     if !closedMode { reasons.append("LID_MODE_OFF") }
     if closed == nil { reasons.append("LID_UNKNOWN") }
     if closed == true { reasons.append("ALREADY_CLOSED") }

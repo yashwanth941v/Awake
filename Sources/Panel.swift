@@ -97,11 +97,11 @@ struct Panel: View {
           .onChange(of: model.closedMode) { _, on in if on { model.probe() } }
         disclosure(model.closedMode) {
           VStack(spacing: 6) {
-            setting("Keep screen on", "display", $model.keepDisplay, disabled: model.requestingDisplay)
+            setting("Prevent display sleep", "display", $model.keepDisplay, disabled: model.requestingDisplay)
               .help("Raise brightness manually after reopening. macOS controls screen locking.")
             Text(model.keepDisplay
               ? "Dims to 0% on close. May stay unlocked."
-              : "Closing the lid turns off the built-in screen.")
+              : "Requests display sleep on lid close.")
               .font(.callout).foregroundStyle(.secondary)
               .frame(maxWidth: .infinity, alignment: .leading)
               .fixedSize(horizontal: false, vertical: true)
@@ -114,6 +114,10 @@ struct Panel: View {
               }.font(.callout)
             }
           }.padding(.top, 6)
+        }
+        if model.active && model.thermal.elevated {
+          Text(LidReadiness.guidance("THERMAL_PRESSURE"))
+            .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
         }
         if !model.info.isEmpty {
           Text(model.info)

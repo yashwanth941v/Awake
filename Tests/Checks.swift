@@ -11,12 +11,32 @@ import Foundation
     let nowForLid = Date()
     func blockers(_ session: Session? = Session(.hour, origin: .manual, now: Date()),
       mode: Bool = true, lease: Bool = true, disabled: Bool? = true, lid: Bool? = false,
-      ac: Bool = false, percent: Int? = 80) -> [String] {
+      ac: Bool = false, percent: Int? = 80, conflict: Bool = false, thermal: ThermalPressure = .nominal) -> [String] {
       LidReadiness.blockers(session: session, closedMode: mode, leaseCurrent: lease,
         disabled: disabled, closed: lid, power: Power(ac: ac, percent: percent),
-        cutoff: 20, now: nowForLid)
+        cutoff: 20, now: nowForLid, amphetamineRunning: conflict, thermal: thermal)
     }
     expect(blockers().isEmpty)
+    expect(blockers(nil, conflict: true) == ["AMPHETAMINE_RUNNING", "NO_SESSION"])
+    expect(blockers(conflict: true) == ["AMPHETAMINE_RUNNING"])
+    expect(blockers(mode: false, conflict: true) == ["LID_MODE_OFF"])
+    expect(blockers(thermal: .fair).isEmpty)
+    for state in [ProcessInfo.ThermalState.serious, .critical] {
+      expect(blockers(thermal: ThermalPressure(state)) == ["THERMAL_PRESSURE"])
+    }
+    let allIssues = blockers(nil, percent: 10, conflict: true, thermal: .serious)
+    expect(allIssues.map(LidReadiness.guidance).count == 4)
+    expect(allIssues.map(LidReadiness.guidance).allSatisfy { $0 != "Check awake status." })
+    var heartbeat = LeaseTiming()
+    expect(heartbeat.confirmationAge(at: 1) == nil)
+    heartbeat.sent(at: 10)
+    heartbeat.confirmed(at: 11, seconds: 35)
+    expect(heartbeat.confirmationAge(at: 19) == 8)
+    expect(!heartbeat.current(at: 40) && heartbeat.confirmationAge(at: 40) == 29)
+    let untimed = Session(.forever, origin: .manual, now: nowForLid)
+    expect(untimed.stopConditions == ["batteryCutoff"])
+    expect(untimed.retimed(to: .hour, now: nowForLid).stopConditions == ["batteryCutoff", "timer"])
+    expect(Session(.forever, origin: .plugged, now: nowForLid).stopConditions == ["batteryCutoff", "unplug"])
     expect(blockers(nil) == ["NO_SESSION"])
     expect(blockers(mode: false) == ["LID_MODE_OFF"])
     expect(blockers(lease: false) == ["LEASE_UNCONFIRMED"])

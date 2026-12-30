@@ -4,7 +4,7 @@ Keep local agents running on a MacBook while the screen is dark. Pick ∞, 30m, 
 
 ![Awake settings preview](Panel.png)
 
-**0.1.41 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
+**0.1.42 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
 
 ## Install the agent skill
 
@@ -40,6 +40,13 @@ awake --version    # installed CLI version
 - One shared session serves every agent in that login. Only stop a session when authorized. An agent that finds an existing session should leave it running. Stop can immediately allow sleep with the lid down.
 - For a coordinated test, run `python3 Tests/lid-check.py` with the app active. It reports status once a second for up to four minutes and exits after reopening. Also verify progress of an actual workload while closed.
 
+### Reading status
+
+- `endsAt: null` means no timer. Check `stopConditions` for the battery cutoff and unplug rule. `startedBy` identifies the starting interface, not an owner. All callers still share one session.
+- `helperConfirmationAgeSeconds` measures the last successful helper response. It can be null and does not replace `protected`. When idle, `lastStopReason` describes the most recent stop since launch, if any.
+- Each blocker has a matching entry in `nextSteps`. Detecting Amphetamine blocks closed-lid preflight even if its own session is idle. Awake cannot tell which app owns a system override.
+- Serious or critical macOS thermal pressure blocks preflight and displays a warning in the active panel. It never stops a job automatically. Check again as conditions change. Keep a running Mac ventilated and out of bags.
+
 ## Using Awake
 
 - Save work and quit other sleep utilities before testing. The app refuses a closed-lid start while Amphetamine is running.
@@ -49,10 +56,10 @@ awake --version    # installed CLI version
 - Open Awake again from Applications or Spotlight to recover a hidden icon. There is no telemetry.
 
 - **Run Mac with lid closed** keeps the Mac running so background tasks can continue when the lid shuts.
-- **Keep screen on** prevents idle display sleep only with the lid closed during a closed-lid session. With the lid open, macOS controls display sleep. Changing the switch or running `awake display off` never requests immediate sleep. With Keep screen on enabled, Awake fades the single active built-in screen to zero once after it detects lid closure and verifies protection. Raise brightness manually when you reopen the lid. The isolated worker uses private DisplayServices functions. Check `lastDimStatus` for the most recent attempt in this session. Only `confirmed` indicates a near-zero readback. A dark screen can still be unlocked.
+- **Prevent display sleep** prevents idle display sleep only with the lid closed during a closed-lid session. With the lid open, macOS controls display sleep. Changing the switch or running `awake display off` never requests immediate sleep. With Keep screen on enabled, Awake fades the single active built-in screen to zero once after it detects lid closure and verifies protection. Raise brightness manually when you reopen the lid. The isolated worker uses private DisplayServices functions. Check `lastDimStatus` for the most recent attempt in this session. Only `confirmed` indicates a near-zero readback. A dark screen can still be unlocked.
 - At or below the battery cutoff, Start stays disabled until you connect power or the battery rises above the cutoff.
 - With the switch off, closing the lid in a verified closed-lid session also requests sleep if the built-in display is the only online display and is active, awake and unmirrored. Input can wake the screen again. Awake leaves locking to macOS. A locked desktop can block GUI agents while background work continues.
-- Upgrading from the old sleep or lock action sets **Keep screen on** to off. Awake no longer forces an immediate lock. Lock manually before leaving if your Mac has a password delay.
+- Upgrading from the old sleep or lock action sets **Prevent display sleep** to off. Awake no longer forces an immediate lock. Lock manually before leaving if your Mac has a password delay.
 
 ## Build and verify
 
