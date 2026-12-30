@@ -34,13 +34,16 @@ struct Panel: View {
       .animation(reduceMotion ? nil : .smooth(duration: 0.34), value: expanded)
   }
 
-  private func setting(_ text: String, _ symbol: String?, _ binding: Binding<Bool>) -> some View {
+  private func setting(
+    _ text: String, _ symbol: String?, _ binding: Binding<Bool>, disabled: Bool = false
+  ) -> some View {
     HStack(spacing: 9) {
       if let symbol { Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 19) }
       Text(text)
       Spacer(minLength: 2)
       Toggle(text, isOn: binding).controlSize(.mini).labelsHidden().accessibilityLabel(text)
-    }.frame(minHeight: 20)
+        .opacity(disabled ? 0.55 : 1)
+    }.frame(minHeight: 20).disabled(disabled)
   }
   var body: some View {
     VStack(spacing: 0) {
@@ -73,13 +76,12 @@ struct Panel: View {
       DurationSegments(selection: $model.selectedDuration).controlSize(.large).frame(height: 32)
         .padding(.top, 10).padding(.bottom, 3)
       VStack(spacing: 0) {
-        setting("Run Mac with lid closed", "laptopcomputer", $model.closedMode).disabled(
-          model.active
-        ).onChange(of: model.closedMode) { _, on in if on { model.probe() } }
+        setting("Run Mac with lid closed", "laptopcomputer", $model.closedMode, disabled: model.active)
+          .help(model.active ? "Stop the session to change this setting." : "Keep your Mac running with the lid closed.")
+          .onChange(of: model.closedMode) { _, on in if on { model.probe() } }
         disclosure(model.closedMode) {
           VStack(spacing: 6) {
-            setting("Keep screen on", "display", $model.keepDisplay)
-              .disabled(model.requestingDisplay)
+            setting("Keep screen on", "display", $model.keepDisplay, disabled: model.requestingDisplay)
               .help("Raise brightness manually after reopening. macOS controls screen locking.")
             Text(model.keepDisplay
               ? "Dims to 0% on close. May stay unlocked."
