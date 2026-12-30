@@ -41,6 +41,6 @@ pkgbuild --analyze --root "$root" "$stage/components.plist"
 /usr/bin/plutil -replace 0.BundleIsRelocatable -bool NO "$stage/components.plist"
 args=()
 if [[ -n "${INSTALLER_IDENTITY:-}" ]]; then args=(--sign "$INSTALLER_IDENTITY"); fi
-pkgbuild --root "$root" --ownership recommended --identifier com.yashwanth.awake.pkg --version 0.1.21 --install-location / --component-plist "$stage/components.plist" --scripts Packaging/scripts ${args[@]+"${args[@]}"} "$out/Awake.pkg"
+pkgbuild --root "$root" --ownership recommended --identifier com.yashwanth.awake.pkg --version 0.1.22 --install-location / --component-plist "$stage/components.plist" --scripts Packaging/scripts ${args[@]+"${args[@]}"} "$out/Awake.pkg"
 pkgutil --payload-files "$out/Awake.pkg"
 echo "Built $out/Awake.pkg"

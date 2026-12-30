@@ -58,7 +58,7 @@ struct Panel: View {
             .disabled(model.requestingDisplay)
             .help("Only applies when the lid is closed. macOS controls when the screen locks.")
           Text(model.keepDisplay
-            ? "With the lid closed, your Mac may stay unlocked."
+            ? "Closing the lid dims the screen to 0%. Raise brightness manually when you reopen it. Your Mac may stay unlocked."
             : "Closing the lid turns off the built-in screen.")
             .font(.callout).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)

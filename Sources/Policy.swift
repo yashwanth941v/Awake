@@ -65,6 +65,11 @@ struct GuardState {
 }
 
 enum DisplayPolicy {
+  static let frames = 12
+  static func brightness(_ initial: Float, step: Int) -> Float {
+    let t = Float(step) / Float(frames)
+    return initial * (1 - t * t * (3 - 2 * t))
+  }
   static let arguments = ["displaysleepnow"]
   static func hold(active: Bool, lidMode: Bool, keep: Bool, closed: Bool) -> Bool {
     active && lidMode && keep && closed

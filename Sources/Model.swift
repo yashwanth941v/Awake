@@ -19,6 +19,8 @@ import ServiceManagement
   var visibility: ((Bool) -> Void)?
   var active: Bool { session != nil }
   var verified = false
+  private let dimmer = PanelDimmer()
+  private var dimStatus = "idle"
   private let displayHold = DisplayHold()
   private(set) var displayHeld = false
   var keepDisplay = false {
@@ -32,10 +34,27 @@ import ServiceManagement
   }
   private func reconcileDisplay() {
     let wanted = wantsDisplay
+    if !wanted {
+      dimmer.cancel()
+      if dimStatus == "pending" || dimStatus == "fading" { dimStatus = "cancelled" }
+    }
     if !displayHold.update(wanted) {
       info = wanted ? "Couldn’t keep the screen on while idle." : "The screen may stay on while idle."
     }
     if displayHeld != displayHold.held { displayHeld = displayHold.held }
+  }
+  private func dimIfReady() {
+    guard dimStatus == "pending", wantsDisplay, displayHeld, verified else { return }
+    guard lidClosed() == true, sleepDisabled() == true, DisplaySleep.builtInOnly() else {
+      dimStatus = "skipped"
+      return
+    }
+    dimStatus = "fading"
+    dimmer.start { [weak self] code in
+      guard let self else { return }
+      self.dimStatus = code == 0 ? "confirmed" : (code == 3 ? "cancelled" : "unconfirmed")
+      if code != 0 && code != 3 { self.info = "Couldn’t confirm zero brightness." }
+    }
   }
   private var sleepOnClose: Bool { closedMode && !keepDisplay }
   private(set) var requestingDisplay = false
@@ -176,6 +195,8 @@ import ServiceManagement
       return
     }
     reconcileDisplay()
+    if justClosed && wantsDisplay { dimStatus = "pending" }
+    dimIfReady()
     if DisplayPolicy.onClose(
       enabled: sleepOnClose, justClosed: justClosed, lidMode: closedMode, verified: verified,
       eligible: DisplaySleep.builtInOnly())
@@ -192,6 +213,7 @@ import ServiceManagement
   func start(_ origin: Session.Origin = .manual, requested: DurationChoice? = nil) {
     guard !active else { return }
     info = ""
+    dimStatus = "idle"
     power = readPower()
     guard !needsPower else { return }
     if closedMode
@@ -314,6 +336,7 @@ import ServiceManagement
         }
         self.confirmed = Date()
         self.verified = true
+        self.dimIfReady()
         self.helperReady = true
       }
     }
@@ -368,7 +391,8 @@ extension AwakeModel {
       "sleepDisabled": disabled as Any,
       "lidAction": sleepOnClose ? "sleepDisplay" : "nothing", "lockOnClose": false,
       "displaySleepOnClose": sleepOnClose,
-      "keepDisplayAwake": keepDisplay, "displayAssertion": displayHeld, "dimOnClose": false,
+      "keepDisplayAwake": keepDisplay, "displayAssertion": displayHeld,
+      "dimOnClose": closedMode && keepDisplay, "lastDimStatus": dimStatus,
     ]
     if let session {
       result["endsAt"] = session.end.map { ISO8601DateFormatter().string(from: $0) } as Any

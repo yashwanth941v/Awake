@@ -115,6 +115,15 @@ import Foundation
     expect(!Power(ac: false, percent: 21).low(20))
     expect(!Power(ac: true, percent: 15).low(20))
     expect(ControlCommand(["display", "on"]) == .display(true))
+    for initial: Float in [0, 0.01, 0.5, 1] {
+      var last = initial
+      for frame in 1...DisplayPolicy.frames {
+        let next = DisplayPolicy.brightness(initial, step: frame)
+        expect(next >= 0 && next <= last)
+        last = next
+      }
+      expect(last == 0)
+    }
     expect(ControlCommand(["dim", "off"]) == nil)
     expect(ControlCommand(["dim", "1"]) == nil)
     print("Passed \(count) checks. Power changes simulated.")

@@ -4,7 +4,7 @@ Keep local agents running on a MacBook while the screen is dark. Pick ∞, 30m, 
 
 ![Awake settings preview](Panel.png)
 
-**0.1.21 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
+**0.1.22 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
 
 ## Agent commands
 
@@ -31,7 +31,7 @@ awake status       # check active and protected
 - Open Awake again from Applications or Spotlight to recover a hidden icon. There is no telemetry.
 
 - **Run Mac with lid closed** keeps the Mac running so background tasks can continue when the lid shuts.
-- **Keep screen on** prevents idle display sleep only with the lid closed during a closed-lid session. With the lid open, macOS controls display sleep. Changing the switch or running `awake display off` never requests immediate sleep. Brightness is manual.
+- **Keep screen on** prevents idle display sleep only with the lid closed during a closed-lid session. With the lid open, macOS controls display sleep. Changing the switch or running `awake display off` never requests immediate sleep. With Keep screen on enabled, Awake fades the single active built-in screen to zero once after it detects lid closure and verifies protection. Raise brightness manually when you reopen the lid. The isolated worker uses private DisplayServices functions. Check `lastDimStatus` for the most recent attempt in this session. Only `confirmed` indicates a near-zero readback. A dark screen can still be unlocked.
 - At or below the battery cutoff, Start stays disabled until you connect power or the battery rises above the cutoff.
 - With the switch off, closing the lid in a verified closed-lid session also requests sleep if the built-in display is the only online display and is active, awake and unmirrored. Input can wake the screen again. Awake leaves locking to macOS. A locked desktop can block GUI agents while background work continues.
 - Upgrading from the old sleep or lock action sets **Keep screen on** to off. Awake no longer forces an immediate lock. Lock manually before leaving if your Mac has a password delay.

@@ -17,7 +17,7 @@ import Foundation
         awake display on|off           Set whether to keep the screen on with the lid closed
         awake stop                     End the shared session
         Durations: 30m 1h 2h 4h 8h 12h forever
-        This preference persists. With the lid open, macOS controls display sleep.
+        Display on dims the built-in screen to 0% at lid close. Raise brightness manually on reopen.
         Before closing the lid, check that ok, active and protected are all true in the JSON response.
         All agents share one session. Only stop it with permission. Your Mac may sleep if the lid is closed.
         """)
