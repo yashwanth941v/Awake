@@ -167,8 +167,11 @@ import ServiceManagement
     tick()
     refreshVisibility()
   }
+  var shouldHideIcon: Bool {
+    hide && !active && !manualReveal && info.isEmpty && lockWarning.isEmpty
+  }
   func refreshVisibility() {
-    visibility?(!hide || active || manualReveal || !info.isEmpty || !lockWarning.isEmpty)
+    visibility?(!shouldHideIcon)
   }
   func record(_ message: String) {
     history.insert(Date().formatted(date: .abbreviated, time: .standard) + " · " + message, at: 0)

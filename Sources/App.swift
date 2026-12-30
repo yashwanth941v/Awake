@@ -4,6 +4,8 @@ import SwiftUI
   let model = AwakeModel()
   let controls = ControlPort()
   let popover = NSPopover()
+  private var pendingHide: UUID?
+  private var localClicks: Any?
   private var menuClicks: Any?
   private var item: NSStatusItem?
   static func main() {
@@ -26,10 +28,18 @@ import SwiftUI
     controls.listen(model)
   }
   func display(_ visible: Bool) {
-    if !visible && !popover.isShown {
-      if let item { NSStatusBar.system.removeStatusItem(item) }
-      item = nil
-      return
+    if visible || popover.isShown {
+      pendingHide = nil
+    } else if pendingHide == nil {
+      let token = UUID()
+      pendingHide = token
+      DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak self] in
+        guard let self, self.pendingHide == token else { return }
+        self.pendingHide = nil
+        guard !self.popover.isShown, self.model.shouldHideIcon, let item = self.item else { return }
+        NSStatusBar.system.removeStatusItem(item)
+        self.item = nil
+      }
     }
     if item == nil { item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength) }
     guard let button = item?.button else { return }
@@ -50,25 +60,35 @@ import SwiftUI
       return
     }
     guard let button = item?.button else { return }
+    pendingHide = nil
     model.opened()
     popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
     popover.contentViewController?.view.window?.makeKey()
-    // Transient popovers can miss clicks consumed by another app's menu tracking.
-    // Observe only while open. Awake's own button goes through toggle() above.
-    if popover.isShown, menuClicks == nil {
-      menuClicks = NSEvent.addGlobalMonitorForEvents(matching: [
-        .leftMouseDown, .rightMouseDown, .otherMouseDown,
-      ]) { [weak self] _ in
-        let point = NSEvent.mouseLocation
-        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(point) }),
-          point.y >= screen.frame.maxY
-            - max(NSStatusBar.system.thickness, screen.safeAreaInsets.top)
-        else { return }
-        self?.popover.performClose(nil)
-      }
+    guard menuClicks == nil else { return }
+    let mask: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
+    menuClicks = NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] _ in
+      self?.dismissInMenuBar()
+    }
+    localClicks = NSEvent.addLocalMonitorForEvents(matching: mask) { [weak self] event in
+      if event.window !== self?.item?.button?.window { self?.dismissInMenuBar() }
+      return event
     }
   }
+  private func dismissInMenuBar() {
+    let point = NSEvent.mouseLocation
+    guard let screen = NSScreen.screens.first(where: { $0.frame.contains(point) }),
+      point.y >= screen.frame.maxY
+        - max(
+          NSStatusBar.system.thickness, screen.safeAreaInsets.top,
+          screen.frame.maxY - screen.visibleFrame.maxY)
+    else { return }
+    popover.performClose(nil)
+  }
   func popoverDidClose(_ notification: Notification) {
+    if let localClicks {
+      NSEvent.removeMonitor(localClicks)
+      self.localClicks = nil
+    }
     if let menuClicks {
       NSEvent.removeMonitor(menuClicks)
       self.menuClicks = nil

@@ -41,20 +41,6 @@ struct Panel: View {
   @State private var history = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  @ViewBuilder private var durations: some View {
-    let picker = Picker("Session duration", selection: $model.selectedDuration) {
-      ForEach(DurationChoice.allCases, id: \.self) { choice in
-        Text(choice == .forever ? "∞" : choice.title)
-          .accessibilityLabel(choice.title)
-          .tag(choice)
-      }
-    }.pickerStyle(.segmented).labelsHidden().controlSize(.small)
-    if #available(macOS 26, *) {
-      picker.glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 7))
-    } else {
-      picker
-    }
-  }
   private func setting(_ text: String, _ symbol: String?, _ binding: Binding<Bool>) -> some View {
     HStack(spacing: 9) {
       if let symbol { Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 19) }
@@ -77,7 +63,7 @@ struct Panel: View {
           .disabled(!model.active && model.closedMode && !model.helperReady)
       }.padding(.top, 11).padding(.bottom, 8)
       Divider()
-      durations.padding(.top, 8)
+      DurationSegments(selection: $model.selectedDuration).frame(height: 26).padding(.top, 8)
       VStack(spacing: 6) {
         setting("Stay awake with lid closed", "laptopcomputer", $model.closedMode).disabled(
           model.active
@@ -158,8 +144,9 @@ struct Panel: View {
             }
             setting("Hide icon when inactive", nil, $model.hide)
             if model.hide {
-              Text("Open Awake again to bring the icon back.").foregroundStyle(.secondary).font(
-                .callout)
+              Text("Hides after 30 seconds. Reopen Awake to show it.").foregroundStyle(.secondary)
+                .font(
+                  .callout)
             }
             if model.automatic {
               Text("Automatic sessions end when unplugged. Manual sessions keep their timer.").font(
@@ -202,5 +189,47 @@ struct Panel: View {
       }.buttonStyle(.plain).padding(.vertical, 6)
     }.toggleStyle(.switch).controlSize(.small).font(.body)
       .padding(.horizontal, 14).frame(width: 308).fixedSize(horizontal: false, vertical: true)
+  }
+}
+
+private struct DurationSegments: NSViewRepresentable {
+  @Binding var selection: DurationChoice
+  private static let choices = DurationChoice.allCases
+
+  @MainActor final class Coordinator: NSObject {
+    var binding: Binding<DurationChoice>
+    init(_ binding: Binding<DurationChoice>) { self.binding = binding }
+    @objc func changed(_ sender: NSSegmentedControl) {
+      let index = sender.selectedSegment
+      guard DurationSegments.choices.indices.contains(index) else { return }
+      binding.wrappedValue = DurationSegments.choices[index]
+    }
+  }
+
+  func makeCoordinator() -> Coordinator { Coordinator($selection) }
+
+  func makeNSView(context: Context) -> NSSegmentedControl {
+    let control = NSSegmentedControl(
+      labels: Self.choices.map { $0 == .forever ? "∞" : $0.title },
+      trackingMode: .selectOne, target: context.coordinator,
+      action: #selector(Coordinator.changed(_:)))
+    control.controlSize = .small
+    control.segmentDistribution = .fillEqually
+    control.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    control.setContentHuggingPriority(.defaultLow, for: .horizontal)
+    if #available(macOS 26, *) { control.borderShape = .capsule }
+    if #available(macOS 27, *) { control.role = .tabs }
+    control.setAccessibilityLabel("Session duration")
+    for (i, choice) in Self.choices.enumerated() {
+      control.setToolTip(choice.title, forSegment: i)
+    }
+    return control
+  }
+
+  func updateNSView(_ control: NSSegmentedControl, context: Context) {
+    context.coordinator.binding = $selection
+    if let index = Self.choices.firstIndex(of: selection), control.selectedSegment != index {
+      control.selectedSegment = index
+    }
   }
 }
