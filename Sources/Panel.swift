@@ -80,7 +80,9 @@ struct Panel: View {
         } label: {
           Text(model.active ? "Stop" : "Start")
             .foregroundColor(poweredStart ? .white : nil)
-        }.buttonStyle(.borderedProminent)
+        }.accessibilityLabel(model.active ? "Stop Awake session" : "Start Awake session")
+          .accessibilityIdentifier("awake.session")
+          .buttonStyle(.borderedProminent)
           .buttonBorderShape(.capsule)
           .tint(model.active ? .red : (poweredStart ? green : .accentColor))
           .controlSize(.regular)

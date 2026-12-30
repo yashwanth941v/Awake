@@ -4,7 +4,21 @@ Keep local agents running on a MacBook while the screen is dark. Pick ∞, 30m, 
 
 ![Awake settings preview](Panel.png)
 
-**0.1.34 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
+**0.1.35 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
+
+## Install the agent skill
+
+[Read the Awake skill](Skills/awake/SKILL.md) before installing. It teaches agents to check live status and control Awake from any project, without clicking the menu bar. The skill is optional. Install Awake on your Mac first, then run the command for your agent as your normal user.
+
+| Agent | Install | Skill location |
+| --- | --- | --- |
+| OpenCode | `/usr/local/bin/awake install-skill opencode` | `~/.config/opencode/skills/awake` |
+| Codex | `/usr/local/bin/awake install-skill codex` | `~/.agents/skills/awake` |
+| Claude Code | `/usr/local/bin/awake install-skill claude` | `~/.claude/skills/awake` |
+
+Start a new agent session and ask **“What’s my current Awake session?”** The agent should run `/usr/local/bin/awake status`. A process or saved preference cannot establish live protection.
+
+Each command links to the skill bundled in `/Applications/Awake.app` so it follows app updates. It leaves existing skills untouched. To uninstall the skill, remove only the symlink at the path printed by the command. For other agents or custom directories, save [SKILL.md](Skills/awake/SKILL.md) in an `awake` folder under your agent’s skills directory.
 
 ## Agent commands
 
@@ -13,9 +27,13 @@ Run as the logged-in user. The installer places `awake` in `/usr/local/bin`. Sta
 ```sh
 awake status
 awake ensure 12h   # create, extend or reuse
-awake status       # check active and protected
+awake preflight    # read-only check immediately before closing the lid
+awake schema       # command contract, field meanings and exit codes
+awake --version    # installed CLI version
 ```
 
+- Require exit 0 and `readyToCloseLid: true` before closing. Preflight reads the current lid, power, timer and macOS sleep override and checks the latest helper confirmation. It never renews protection. A nonzero exit means keep the lid open and inspect `blockers` or `error`. An already closed lid returns `ALREADY_CLOSED`. Use `status` while closed.
+- A successful check is a snapshot. Verify GUI access, network connectivity and progress separately. The system sleep override alone cannot tell you which app owns it.
 - Use `awake start 30m` to require a fresh session, or `awake stop` to end the shared one. With permission, `awake display on|off` changes the saved closed-lid display preference. For GUI jobs check `displayAssertion` as well as `protected`.
 - All commands return JSON except help. Check the exit code, `ok` and `protected`. A true `protected` requires an active, recently verified closed-lid session and live SleepDisabled readback. Status is read-only. Exit 69 means the app is unreachable.
 - Start refuses to replace an existing session. Ensure starts or extends to at least the duration requested from now, without shortening another session. Use `forever` for indefinite protection. An automatic session on power needs explicit handling before replacing it. The command respects the user's lid mode and battery preferences.

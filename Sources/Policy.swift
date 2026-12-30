@@ -167,3 +167,24 @@ enum ControlCommand: Equatable {
 }
 
 let controlName = "com.yashwanth.awake.control.\(getuid())"
+
+enum LidReadiness {
+  static func blockers(session: Session?, closedMode: Bool, leaseCurrent: Bool,
+    disabled: Bool?, closed: Bool?, power: Power, cutoff: Int, now: Date) -> [String] {
+    var reasons = [String]()
+    if !closedMode { reasons.append("LID_MODE_OFF") }
+    if closed == nil { reasons.append("LID_UNKNOWN") }
+    if closed == true { reasons.append("ALREADY_CLOSED") }
+    if power.low(cutoff) {
+      reasons.append(power.percent == nil ? "BATTERY_UNKNOWN" : "BATTERY_CUTOFF")
+    }
+    guard let session else { return reasons + ["NO_SESSION"] }
+    if let end = session.end, end <= now { reasons.append("EXPIRED") }
+    if session.origin == .plugged && !power.ac { reasons.append("UNPLUGGED") }
+    if closedMode {
+      if !leaseCurrent { reasons.append("LEASE_UNCONFIRMED") }
+      if disabled != true { reasons.append("SLEEP_OVERRIDE_UNCONFIRMED") }
+    }
+    return reasons
+  }
+}

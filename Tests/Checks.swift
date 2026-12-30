@@ -8,6 +8,27 @@ import Foundation
       precondition(x, "Failed at line \(line)")
       count += 1
     }
+    let nowForLid = Date()
+    func blockers(_ session: Session? = Session(.hour, origin: .manual, now: Date()),
+      mode: Bool = true, lease: Bool = true, disabled: Bool? = true, lid: Bool? = false,
+      ac: Bool = false, percent: Int? = 80) -> [String] {
+      LidReadiness.blockers(session: session, closedMode: mode, leaseCurrent: lease,
+        disabled: disabled, closed: lid, power: Power(ac: ac, percent: percent),
+        cutoff: 20, now: nowForLid)
+    }
+    expect(blockers().isEmpty)
+    expect(blockers(nil) == ["NO_SESSION"])
+    expect(blockers(mode: false) == ["LID_MODE_OFF"])
+    expect(blockers(lease: false) == ["LEASE_UNCONFIRMED"])
+    expect(blockers(disabled: nil) == ["SLEEP_OVERRIDE_UNCONFIRMED"])
+    expect(blockers(disabled: false) == ["SLEEP_OVERRIDE_UNCONFIRMED"])
+    expect(blockers(lid: nil) == ["LID_UNKNOWN"])
+    expect(blockers(lid: true) == ["ALREADY_CLOSED"])
+    expect(blockers(percent: nil) == ["BATTERY_UNKNOWN"])
+    expect(blockers(percent: 20) == ["BATTERY_CUTOFF"])
+    expect(blockers(ac: true, percent: 10).isEmpty)
+    expect(blockers(Session(.forever, origin: .plugged, now: nowForLid)) == ["UNPLUGGED"])
+    expect(blockers(Session(.hour, origin: .manual, now: nowForLid.addingTimeInterval(-3600))) == ["EXPIRED"])
     for screen in [CGRect(x: 0, y: 0, width: 1470, height: 956),
       CGRect(x: -1920, y: -240, width: 1920, height: 1080),
       CGRect(x: 0, y: 956, width: 1440, height: 900)] {

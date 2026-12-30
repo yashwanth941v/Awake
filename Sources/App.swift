@@ -10,6 +10,10 @@ import SwiftUI
   private var item: NSStatusItem?
   static func main() {
     if CommandLine.arguments.dropFirst() == ["--dim-closed-panel"] { exit(PanelWorker.run()) }
+    if ["--help", "-h"].contains(CommandLine.arguments.dropFirst().first ?? "") {
+      print("Use /usr/local/bin/awake status for live state or /usr/local/bin/awake --help for commands.")
+      return
+    }
     let app = NSApplication.shared
     let delegate = AwakeApp()
     app.delegate = delegate
@@ -52,7 +56,7 @@ import SwiftUI
     button.image =
       symbol ?? NSImage(systemSymbolName: "laptopcomputer", accessibilityDescription: "Awake")
     button.setAccessibilityLabel(model.active ? "Awake, session active" : "Awake, idle")
-    button.toolTip = "Awake"
+    button.toolTip = "Awake · CLI: awake status"
   }
   @objc func toggle() {
     if popover.isShown {

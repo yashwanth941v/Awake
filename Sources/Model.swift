@@ -412,12 +412,18 @@ extension AwakeModel {
     case nil: error = "Unknown command. Run awake --help."
     }
     let disabled = sleepDisabled()
-    let protected =
-      active && closedMode && verified && disabled == true
-      && timing.current(at: uptime)
+    let currentPower = readPower()
+    let closed = lidClosed()
+    let leaseCurrent = verified && timing.current(at: uptime)
+    let protected = active && closedMode && leaseCurrent && disabled == true
+    let blockers = LidReadiness.blockers(session: session, closedMode: closedMode,
+      leaseCurrent: leaseCurrent, disabled: disabled, closed: closed, power: currentPower,
+      cutoff: cutoff, now: Date())
     var result: [String: Any] = [
       "ok": error == nil, "action": action, "active": active, "protected": protected,
-      "closedMode": closedMode, "batteryCutoff": cutoff, "lidClosed": lidClosed() as Any,
+      "closedMode": closedMode, "batteryCutoff": cutoff, "lidClosed": closed as Any,
+      "readyToCloseLid": blockers.isEmpty, "blockers": blockers,
+      "externalPower": currentPower.ac, "batteryPercent": currentPower.percent as Any,
       "sleepDisabled": disabled as Any,
       "lidAction": sleepOnClose ? "sleepDisplay" : "nothing", "lockOnClose": false,
       "displaySleepOnClose": sleepOnClose,

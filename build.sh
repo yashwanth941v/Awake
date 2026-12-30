@@ -17,6 +17,7 @@ xcrun actool --output-format human-readable-text --platform macosx --minimum-dep
   --compile "$app/Contents/Resources" Packaging/Symbols.xcassets Packaging/Awake.icon
 test -s "$app/Contents/Resources/Awake.icns"
 test -s "$app/Contents/Resources/Assets.car"
+cp -R Skills "$app/Contents/Resources/"
 cp Packaging/Info.plist "$app/Contents/"
 cp "Packaging/$helper.plist" "$lib/LaunchDaemons/"
 flags=(-swift-version 6 -target "$(uname -m)-apple-macos14" -O -module-cache-path "$out/release-cache")
@@ -24,7 +25,9 @@ swiftc "${flags[@]}" Sources/*.swift -o "$app/Contents/MacOS/Awake"
 sign=(--force --sign "${SIGN_IDENTITY:--}" --options runtime)
 codesign "${sign[@]}" "$app"
 mkdir -p "$root/usr/local/bin"
-swiftc "${flags[@]}" Sources/Policy.swift CLI/AwakeCLI.swift -o "$root/usr/local/bin/awake"
+version="$(plutil -extract CFBundleShortVersionString raw Packaging/Info.plist)"
+echo "let cliVersion = \"$version\"" > "$stage/Version.swift"
+swiftc "${flags[@]}" Sources/Policy.swift CLI/AwakeCLI.swift "$stage/Version.swift" -o "$root/usr/local/bin/awake"
 codesign "${sign[@]}" --identifier com.yashwanth.awake.cli "$root/usr/local/bin/awake"
 hash="$(codesign -dv --verbose=4 "$app" 2>&1 | awk -F= '/^CDHash=/{print $2}')"
 [[ "$hash" =~ ^[a-f0-9]{40}$ ]]
@@ -40,6 +43,6 @@ pkgbuild --analyze --root "$root" "$stage/components.plist"
 /usr/bin/plutil -replace 0.BundleIsRelocatable -bool NO "$stage/components.plist"
 args=()
 if [[ -n "${INSTALLER_IDENTITY:-}" ]]; then args=(--sign "$INSTALLER_IDENTITY"); fi
-pkgbuild --root "$root" --ownership recommended --identifier com.yashwanth.awake.pkg --version 0.1.34 --install-location / --component-plist "$stage/components.plist" --scripts Packaging/scripts ${args[@]+"${args[@]}"} "$out/Awake.pkg"
+pkgbuild --root "$root" --ownership recommended --identifier com.yashwanth.awake.pkg --version "$version" --install-location / --component-plist "$stage/components.plist" --scripts Packaging/scripts ${args[@]+"${args[@]}"} "$out/Awake.pkg"
 pkgutil --payload-files "$out/Awake.pkg"
 echo "Built $out/Awake.pkg"
