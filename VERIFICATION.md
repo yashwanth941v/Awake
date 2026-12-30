@@ -32,3 +32,14 @@ With an indefinite session and Do nothing selected, the native test window recor
 ## 0.1.5 · 30 December 2026
 
 152 simulated checks and XPC transport checks passed. A standalone display assertion changed PreventUserIdleDisplaySleep from 0 to 1 and back. Installed on the M3 MacBook Air. After stopping the old session, ensure forever started a protected session. With display on, pmset attributed both idle assertions to Awake and reported a 20-minute display timeout prevented by Awake. Ensure 12h returned unchanged. Start 30m exited 1 and preserved the indefinite session. Dimming and brightness restoration remain untested on hardware.
+
+## 0.1.7 · Menu transition
+
+The local package built and signature checks passed. Rendered both Start and Stop. The 152 simulated checks and anonymous XPC test passed. On macOS 27.3.1, Tests/MenuProbe.swift observed Portal create and remove its cross-window overlay in both directions with isolated offscreen hosts. It checks click passthrough on the status host. Native popover timing, rapid dismissal, multiple displays and Reduce Motion still need installed testing.
+
+After ./build.sh, run the probe with the same macOS toolchain in a logged-in desktop session.
+
+```sh
+swiftc -swift-version 6 -I build build/libPortal.a Sources/{MenuSun,DisplayHold,PanelDimmer,Control,DisplaySleep,Model,Policy,Shared,Panel}.swift Tests/MenuProbe.swift -o build/menu-probe
+build/menu-probe
+```
