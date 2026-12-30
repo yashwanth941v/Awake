@@ -37,13 +37,6 @@ With an indefinite session and Do nothing selected, the native test window recor
 
 The local package built and signature checks passed. Rendered both Start and Stop. The 152 simulated checks and anonymous XPC test passed. On macOS 27.3.1, Tests/MenuProbe.swift observed Portal create and remove its cross-window overlay in both directions with isolated offscreen hosts. It checks click passthrough on the status host. Native popover timing, rapid dismissal, multiple displays and Reduce Motion still need installed testing.
 
-After ./build.sh, run the probe with the same macOS toolchain in a logged-in desktop session.
-
-```sh
-swiftc -swift-version 6 -I build build/libPortal.a Sources/{MenuSun,DisplayHold,PanelDimmer,Control,DisplaySleep,Model,Policy,Shared,Panel}.swift Tests/MenuProbe.swift -o build/menu-probe
-build/menu-probe
-```
-
 ## 0.1.8 · Borderless menu
 
 The 0.1.7 installed popover opened without a detectable Portal overlay. A matched menu probe showed the transition starting only after the native popover finished opening. A dedicated borderless panel now drives opacity and Portal progress together. The first prototype opened at zero size. Using intrinsic sizing produced the overlay on the first animation frame. In the isolated optimized test the panel expanded from 206 to 343 points and back without moving its top edge. A mid-close reversal ended fully open. The last close removed the overlay and hid the panel.
@@ -53,3 +46,7 @@ The 0.1.7 installed popover opened without a detectable Portal overlay. A matche
 A bundled accessory launched with open -gj remained hidden even after ordering the panel front. A timer substitution advanced progress to 1 with isVisible still false. With unhideWithoutActivation on presentation and the original display link, the same hidden-launch probe showed the panel, both overlay directions, resize and reversal. CLI launches now use -g alone. Keep the accessory in the background without explicitly hiding it.
 
 Installed 0.1.9 via the paired installer and restored the indefinite session through the CLI. With Reduce Motion off, five consecutive complete open/close cycles showed a transient overlay above the borderless panel in both directions. The opening overlay appeared 18–42 ms after each first observed panel frame. The header sun rendered after opening. Window sampling establishes presentation and cleanup, not per-frame visual quality. Multi-display behavior remains unverified.
+
+## 0.1.10 · Direct menu interaction
+
+Removed the cross-window animation after observing the sun obscure the title and leave an empty menu bar slot. A bundled isolated test performed 20 AppKit button actions from a hidden launch. Each action immediately matched panel visibility, selection and outside-monitor lifetime, with full opacity and a stable 308-point width. This tests button actions rather than physical pointer tracking.

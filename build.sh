@@ -18,11 +18,7 @@ iconutil -c icns "$stage/Awake.iconset" -o "$app/Contents/Resources/Awake.icns"
 cp Packaging/Info.plist "$app/Contents/"
 cp "Packaging/$helper.plist" "$lib/LaunchDaemons/"
 flags=(-swift-version 6 -target "$(uname -m)-apple-macos14" -O -module-cache-path "$out/release-cache")
-cp Vendor/Portal/LICENSE "$app/Contents/Resources/Portal-LICENSE.txt"
-swiftc "${flags[@]}" -parse-as-library -module-name Portal -package-name Portal -emit-module \
-  -emit-module-path "$out/Portal.swiftmodule" -emit-library -static \
-  Vendor/Portal/Sources/Portal/*/*.swift -o "$out/libPortal.a"
-swiftc "${flags[@]}" -I "$out" "$out/libPortal.a" Sources/*.swift -o "$app/Contents/MacOS/Awake"
+swiftc "${flags[@]}" Sources/*.swift -o "$app/Contents/MacOS/Awake"
 sign=(--force --sign "${SIGN_IDENTITY:--}" --options runtime)
 codesign "${sign[@]}" "$app"
 mkdir -p "$root/usr/local/bin"
@@ -42,6 +38,6 @@ pkgbuild --analyze --root "$root" "$stage/components.plist"
 /usr/bin/plutil -replace 0.BundleIsRelocatable -bool NO "$stage/components.plist"
 args=()
 if [[ -n "${INSTALLER_IDENTITY:-}" ]]; then args=(--sign "$INSTALLER_IDENTITY"); fi
-pkgbuild --root "$root" --ownership recommended --identifier com.yashwanth.awake.pkg --version 0.1.9 --install-location / --component-plist "$stage/components.plist" --scripts Packaging/scripts ${args[@]+"${args[@]}"} "$out/Awake.pkg"
+pkgbuild --root "$root" --ownership recommended --identifier com.yashwanth.awake.pkg --version 0.1.10 --install-location / --component-plist "$stage/components.plist" --scripts Packaging/scripts ${args[@]+"${args[@]}"} "$out/Awake.pkg"
 pkgutil --payload-files "$out/Awake.pkg"
 echo "Built $out/Awake.pkg"
