@@ -14,11 +14,12 @@ import Foundation
         awake status                   Check session and closed-lid status
         awake start 12h                Start a closed-lid session if none is running
         awake ensure 12h               Start or extend a session to at least 12 hours
-        awake display on|off           Choose whether the screen stays on while idle
+        awake display on|off           Keep the screen on or sleep all displays when switched off
         awake dim on|off               Dim to 0% on lid close (experimental)
         awake stop                     End the shared session
         Durations: 30m 1h 2h 4h 8h 12h forever
-        Display and dim preferences persist. Dimming requires display on and “Do nothing” on lid close.
+        Display and dim preferences persist. Dimming requires display on and closed-lid mode.
+        Switching display off during a session may lock your Mac according to macOS settings.
         Before closing the lid, check that ok, active and protected are all true in the JSON response.
         All agents share one session. Only stop it with permission. Your Mac may sleep if the lid is closed.
         """)

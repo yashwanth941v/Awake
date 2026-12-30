@@ -26,6 +26,11 @@ import ServiceManagement
     didSet {
       prefs.set(keepDisplay, forKey: "keepDisplay")
       reconcileDisplay()
+      if DisplayPolicy.sleepOnChange(
+        active: active, wasOn: oldValue, isOn: keepDisplay, held: displayHeld)
+      {
+        sleepDisplay(automaticRequest: false)
+      }
     }
   }
   var dimOnClose = false {
@@ -43,30 +48,18 @@ import ServiceManagement
     dimmer.update(
       ScreenPolicy.shouldDim(
         enabled: dimOnClose, displayHeld: displayHeld && wanted,
-        protected: closedMode && verified && sleepDisabled() == true, action: lidAction,
+        protected: closedMode && verified && sleepDisabled() == true,
         closed: wasClosed))
   }
-  var lidAction: LidAction = .nothing {
-    didSet {
-      prefs.set(lidAction.rawValue, forKey: "lidAction")
-      reconcileDisplay()
-      if lidAction != .lockScreen { lockWarning = "" }
-    }
-  }
-  private var sleepOnClose: Bool { lidAction == .sleepDisplay }
-  private var lock: Bool { lidAction == .lockScreen }
-  var requestingDisplay = false
-  var canSleepDisplay: Bool {
-    DisplayPolicy.allowed(
-      active: active, lidMode: closedMode, verified: verified, busy: requestingDisplay)
-  }
-  func sleepDisplay(automaticRequest: Bool = false) {
-    guard canSleepDisplay else { return }
+  private var sleepOnClose: Bool { closedMode && !keepDisplay }
+  private(set) var requestingDisplay = false
+  private func sleepDisplay(automaticRequest: Bool) {
+    guard !requestingDisplay else { return }
     requestingDisplay = true
     Task {
       defer { requestingDisplay = false }
-      guard active && (!closedMode || verified) else { return }
-      if automaticRequest && (!sleepOnClose || lidClosed() != true || !DisplaySleep.builtInOnly()) {
+      guard active && !keepDisplay && !displayHeld else { return }
+      if automaticRequest && (!sleepOnClose || !verified || lidClosed() != true || !DisplaySleep.builtInOnly()) {
         return
       }
       let ok = await DisplaySleep.request()
@@ -81,7 +74,6 @@ import ServiceManagement
   #endif
   var helperReady = false
   var info = ""
-  var lockWarning = ""
   var power = Power(ac: false, percent: nil)
   var showDetails = false
   var login = false
@@ -140,10 +132,15 @@ import ServiceManagement
   }
   init() {
     prefs.register(defaults: ["lid": true, "limit": 20])
-    lidAction = LidAction(stored: prefs.string(forKey: "lidAction"))
     duration = DurationChoice(rawValue: prefs.integer(forKey: "duration")) ?? .half
     closedMode = prefs.bool(forKey: "lid")
-    keepDisplay = prefs.bool(forKey: "keepDisplay")
+    let legacyAction = prefs.string(forKey: "lidAction")
+    keepDisplay = DisplayPolicy.initialDisplay(
+      saved: prefs.bool(forKey: "keepDisplay"), legacyAction: legacyAction)
+    if legacyAction != nil {
+      prefs.set(keepDisplay, forKey: "keepDisplay")
+      prefs.removeObject(forKey: "lidAction")
+    }
     dimOnClose = prefs.bool(forKey: "dimOnClose")
     automatic = prefs.bool(forKey: "auto")
     cutoff = min(90, max(5, prefs.integer(forKey: "limit")))
@@ -163,7 +160,7 @@ import ServiceManagement
     refreshVisibility()
   }
   var shouldHideIcon: Bool {
-    hide && !active && !manualReveal && info.isEmpty && lockWarning.isEmpty
+    hide && !active && !manualReveal && info.isEmpty
   }
   func refreshVisibility() {
     visibility?(!shouldHideIcon)
@@ -196,7 +193,6 @@ import ServiceManagement
       return
     }
     reconcileDisplay()
-    if justClosed && lock && closedMode { lockScreen() }
     if DisplayPolicy.onClose(
       enabled: sleepOnClose, justClosed: justClosed, lidMode: closedMode, verified: verified,
       eligible: DisplaySleep.builtInOnly())
@@ -210,25 +206,9 @@ import ServiceManagement
       renew()
     }
   }
-  private func lockScreen() {
-    // Best effort only. Never change the user's authentication policy.
-    guard
-      let lib = dlopen(
-        "/System/Library/PrivateFrameworks/login.framework/Versions/Current/login", RTLD_LAZY),
-      let fn = dlsym(lib, "SACLockScreenImmediate")
-    else {
-      lockWarning = "Awake can’t lock the screen. Press Control–Command–Q to lock it."
-      return
-    }
-    defer { dlclose(lib) }
-    typealias ScreenLock = @convention(c) () -> Int32
-    let result = unsafeBitCast(fn, to: ScreenLock.self)()
-    if result != 0 { lockWarning = "Couldn’t lock the screen. Press Control–Command–Q to lock it." }
-  }
   func start(_ origin: Session.Origin = .manual, requested: DurationChoice? = nil) {
     guard !active else { return }
     info = ""
-    lockWarning = ""
     power = readPower()
     guard !power.low(cutoff) else {
       fail("Plug in your Mac to start a session.")
@@ -260,7 +240,6 @@ import ServiceManagement
     reconcileDisplay()
     refreshVisibility()
     if closedMode {
-      if lock && lidClosed() == true { lockScreen() }
       renew()
     }
   }
@@ -410,7 +389,8 @@ extension AwakeModel {
     var result: [String: Any] = [
       "ok": error == nil, "action": action, "active": active, "protected": protected,
       "closedMode": closedMode, "batteryCutoff": cutoff, "lidClosed": lidClosed() as Any,
-      "sleepDisabled": disabled as Any, "lidAction": lidAction.rawValue, "lockOnClose": lock,
+      "sleepDisabled": disabled as Any,
+      "lidAction": sleepOnClose ? "sleepDisplay" : "nothing", "lockOnClose": false,
       "displaySleepOnClose": sleepOnClose,
       "keepDisplayAwake": keepDisplay, "displayAssertion": displayHeld, "dimOnClose": dimOnClose,
     ]

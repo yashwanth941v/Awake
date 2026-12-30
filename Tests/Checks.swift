@@ -85,8 +85,8 @@ import Foundation
       let c = flags & 4 != 0
       let d = flags & 8 != 0
       expect(
-        DisplayPolicy.allowed(active: a, lidMode: b, verified: c, busy: d)
-          == [1, 5, 7].contains(flags))
+        DisplayPolicy.sleepOnChange(active: a, wasOn: b, isOn: c, held: d)
+          == (flags == 3))
       expect(
         DisplayPolicy.onClose(enabled: a, justClosed: b, lidMode: c, verified: d, eligible: true)
           == (flags == 15))
@@ -100,18 +100,17 @@ import Foundation
     expect(ControlCommand(["ensure", "forever"]) == .ensure(.forever))
     expect(ControlCommand(["stop", "12h"]) == nil)
     expect(ControlCommand(["status"]) == .status)
-    expect(LidAction(stored: nil) == .nothing)
-    expect(LidAction(stored: "invalid") == .nothing)
-    expect(LidAction.allCases.count == 3)
-    for choice in LidAction.allCases { expect(LidAction(stored: choice.rawValue) == choice) }
-    expect(LidAction.sleepDisplay.detail.contains("lock"))
-    for mask in 0..<16 {
-      for action in LidAction.allCases {
-        let dim = ScreenPolicy.shouldDim(
-          enabled: mask & 1 != 0, displayHeld: mask & 2 != 0, protected: mask & 4 != 0,
-          action: action, closed: mask & 8 != 0)
-        expect(dim == (mask == 15 && action == .nothing))
+    for saved in [false, true] {
+      for legacy in [nil, "nothing", "sleepDisplay", "lockScreen"] {
+        expect(DisplayPolicy.initialDisplay(saved: saved, legacyAction: legacy)
+          == (saved && (legacy == nil || legacy == "nothing")))
       }
+    }
+    for mask in 0..<16 {
+      let dim = ScreenPolicy.shouldDim(
+        enabled: mask & 1 != 0, displayHeld: mask & 2 != 0, protected: mask & 4 != 0,
+        closed: mask & 8 != 0)
+      expect(dim == (mask == 15))
     }
     expect(ScreenPolicy.restore(previous: 0.6, current: 0) == 0.6)
     expect(ScreenPolicy.restore(previous: 0.6, current: 0.2) == nil)

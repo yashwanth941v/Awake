@@ -66,8 +66,11 @@ struct GuardState {
 
 enum DisplayPolicy {
   static let arguments = ["displaysleepnow"]
-  static func allowed(active: Bool, lidMode: Bool, verified: Bool, busy: Bool) -> Bool {
-    active && !busy && (!lidMode || verified)
+  static func sleepOnChange(active: Bool, wasOn: Bool, isOn: Bool, held: Bool) -> Bool {
+    active && wasOn && !isOn && !held
+  }
+  static func initialDisplay(saved: Bool, legacyAction: String?) -> Bool {
+    saved && legacyAction != "sleepDisplay" && legacyAction != "lockScreen"
   }
   static func onClose(
     enabled: Bool, justClosed: Bool, lidMode: Bool, verified: Bool,
@@ -113,33 +116,11 @@ enum ControlCommand: Equatable {
 
 let controlName = "com.yashwanth.awake.control.\(getuid())"
 
-enum LidAction: String, CaseIterable {
-  case nothing, sleepDisplay, lockScreen
-
-  init(stored: String?) {
-    self = stored.flatMap(Self.init(rawValue:)) ?? .nothing
-  }
-  var title: String {
-    switch self {
-    case .nothing: "Do nothing"
-    case .sleepDisplay: "Turn off screen"
-    case .lockScreen: "Lock screen"
-    }
-  }
-  var detail: String {
-    switch self {
-    case .nothing: "Awake leaves the screen and lock settings alone."
-    case .sleepDisplay: "Skipped when an external display is active. macOS may lock the screen when it turns off."
-    case .lockScreen: "Asks macOS to lock immediately, even if you set a delay."
-    }
-  }
-}
-
 enum ScreenPolicy {
   static func shouldDim(
-    enabled: Bool, displayHeld: Bool, protected: Bool, action: LidAction, closed: Bool?
+    enabled: Bool, displayHeld: Bool, protected: Bool, closed: Bool?
   ) -> Bool {
-    enabled && displayHeld && protected && action == .nothing && closed == true
+    enabled && displayHeld && protected && closed == true
   }
   static func restore(previous: Float, current: Float) -> Float? {
     guard (0...1).contains(previous), previous > 0, (0...0.01).contains(current) else { return nil }

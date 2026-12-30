@@ -9,7 +9,7 @@ import SwiftUI
     m.power = Power(ac: true, percent: 82)
     m.showDetails = CommandLine.arguments.contains("--settings")
     #if PREVIEW
-      m.keepDisplay = true
+      m.keepDisplay = !CommandLine.arguments.contains("--screen-off")
       if !CommandLine.arguments.contains("--idle") { m.previewActive() }
     #endif
     let panel = Panel(model: m).background(Color(nsColor: .windowBackgroundColor))

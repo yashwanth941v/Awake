@@ -1,23 +1,5 @@
 import SwiftUI
 
-private struct MenuAction: ButtonStyle {
-  @State private var hovered = false
-  @Environment(\.isEnabled) private var enabled
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .foregroundStyle(enabled && hovered ? Color.white : Color.primary)
-      .opacity(enabled ? 1 : 0.45)
-      .background {
-        if enabled && hovered {
-          RoundedRectangle(cornerRadius: 6)
-            .fill(Color(nsColor: .selectedContentBackgroundColor))
-            .brightness(configuration.isPressed ? -0.1 : 0)
-            .padding(.horizontal, -7)
-        }
-      }.onHover { hovered = $0 }
-  }
-}
-
 private struct DisclosureLayout: Layout {
   var animatableData: CGFloat
 
@@ -71,31 +53,17 @@ struct Panel: View {
         setting("Run Mac with lid closed", "laptopcomputer", $model.closedMode).disabled(
           model.active
         ).onChange(of: model.closedMode) { _, on in if on { model.probe() } }
-        setting("Keep screen on when idle", "display", $model.keepDisplay)
-        if model.keepDisplay {
-          Text("Your Mac may stay unlocked.")
-            .font(.callout).foregroundStyle(.secondary).frame(
-              maxWidth: .infinity, alignment: .leading
-            ).fixedSize(horizontal: false, vertical: true)
-        }
+        setting("Keep screen on", "display", $model.keepDisplay)
+          .disabled(model.requestingDisplay)
+          .help("During a session, switching this off puts all displays to sleep. macOS decides when to lock.")
+        Text(model.keepDisplay
+          ? "Your Mac may stay unlocked."
+          : "macOS controls when the screen locks.")
+          .font(.callout).foregroundStyle(.secondary)
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .fixedSize(horizontal: false, vertical: true)
         if model.closedMode {
-          VStack(alignment: .leading, spacing: 5) {
-            HStack {
-              Text("When lid closes")
-              Spacer()
-              Picker("When lid closes", selection: $model.lidAction) {
-                ForEach(LidAction.allCases, id: \.self) { action in
-                  Text(action.title).tag(action)
-                }
-              }.labelsHidden().fixedSize()
-            }
-            if model.lidAction != .nothing {
-              Text(model.lidAction.detail)
-                .font(.callout).foregroundStyle(.secondary).fixedSize(
-                  horizontal: false, vertical: true)
-            }
-          }
-          if model.keepDisplay && model.lidAction == .nothing {
+          if model.keepDisplay {
             setting("Dim to 0% on lid close", "sun.min", $model.dimOnClose)
             if model.dimOnClose {
               Text(
@@ -114,18 +82,8 @@ struct Panel: View {
             }.font(.callout)
           }
         }
-        if model.active {
-          Button {
-            model.sleepDisplay()
-          } label: {
-            Text("Turn Off All Displays Now").frame(maxWidth: .infinity, minHeight: 23, alignment: .leading)
-              .contentShape(Rectangle())
-          }.buttonStyle(MenuAction()).disabled(!model.canSleepDisplay)
-            .help("Your Mac keeps running. macOS may lock the screen.")
-            .accessibilityHint("Your Mac keeps running. macOS may lock the screen.")
-        }
-        if !model.info.isEmpty || !model.lockWarning.isEmpty {
-          Text(model.info.isEmpty ? model.lockWarning : model.info)
+        if !model.info.isEmpty {
+          Text(model.info)
             .font(.callout).foregroundStyle(.orange).frame(maxWidth: .infinity, alignment: .leading)
         }
       }.padding(.vertical, 8)
