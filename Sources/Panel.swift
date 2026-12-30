@@ -59,7 +59,10 @@ struct Panel: View {
         Spacer()
         Button(model.active ? "Stop" : "Start") {
           if model.active { model.stop() } else { model.start() }
-        }.buttonStyle(.bordered)
+        }.buttonStyle(.borderedProminent)
+          .buttonBorderShape(.capsule)
+          .tint(model.active ? .red : .accentColor)
+          .controlSize(.regular)
           .disabled(!model.active && model.closedMode && !model.helperReady)
       }.padding(.top, 11).padding(.bottom, 8)
       Divider()
