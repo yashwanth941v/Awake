@@ -6,7 +6,9 @@ private struct DisclosureLayout: Layout {
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     guard let content = subviews.first else { return .zero }
     let size = content.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
-    return CGSize(width: size.width, height: size.height * animatableData)
+    // Fractional heights make AppKit recenter the popover content by half a point.
+    let progress = min(1, max(0, animatableData))
+    return CGSize(width: size.width, height: (size.height * progress).rounded())
   }
 
   func placeSubviews(
@@ -121,7 +123,7 @@ struct Panel: View {
       }.clipped()
         .allowsHitTesting(model.showDetails)
         .accessibilityHidden(!model.showDetails)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.21), value: model.showDetails)
+        .animation(reduceMotion ? nil : .smooth(duration: 0.34), value: model.showDetails)
       HStack(spacing: 19) {
         Button {
           model.showDetails.toggle()
