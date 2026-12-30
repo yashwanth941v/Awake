@@ -4,21 +4,21 @@ Keep local agents running on a MacBook while the screen is dark. Pick ∞, 30m, 
 
 ![Awake settings preview](Panel.png)
 
-**0.1.35 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
+**0.1.36 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
 
 ## Install the agent skill
 
-[Read the Awake skill](Skills/awake/SKILL.md) before installing. It teaches agents to check live status and control Awake from any project, without clicking the menu bar. The skill is optional. Install Awake on your Mac first, then run the command for your agent as your normal user.
+The optional [Awake skill](Skills/awake/SKILL.md) teaches agents to check live status and manage sessions from the command line. Install the Mac app first. The command below installs only the skill and requires [Node.js](https://nodejs.org/) with `npx`.
 
-| Agent | Install | Skill location |
-| --- | --- | --- |
-| OpenCode | `/usr/local/bin/awake install-skill opencode` | `~/.config/opencode/skills/awake` |
-| Codex | `/usr/local/bin/awake install-skill codex` | `~/.agents/skills/awake` |
-| Claude Code | `/usr/local/bin/awake install-skill claude` | `~/.claude/skills/awake` |
+```sh
+npx skills add yashwanth941v/awake --skill awake -g
+```
 
-Start a new agent session and ask **“What’s my current Awake session?”** The agent should run `/usr/local/bin/awake status`. A process or saved preference cannot establish live protection.
+Review the install targets and confirm. `-g` makes the skill available across projects for your user account. Codex and OpenCode share a skills directory. To include Claude Code explicitly alongside both, append `-a codex opencode claude-code` to the command. The separate `find-skills` prompt is optional.
 
-Each command links to the skill bundled in `/Applications/Awake.app` so it follows app updates. It leaves existing skills untouched. To uninstall the skill, remove only the symlink at the path printed by the command. For other agents or custom directories, save [SKILL.md](Skills/awake/SKILL.md) in an `awake` folder under your agent’s skills directory.
+Run `npx skills list -g` to verify the installation. Start a new agent session and ask **“What’s my current Awake session?”** The agent should run `/usr/local/bin/awake status`.
+
+Already linked the skill with Awake 0.1.35? Your link still works. You can skip this step.
 
 ## Agent commands
 

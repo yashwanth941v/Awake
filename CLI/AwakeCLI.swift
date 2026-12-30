@@ -1,11 +1,6 @@
 import Foundation
 
-#if !SKILL_TEST
-@main
-#endif
-struct AwakeCLI {
-  static let targets = ["codex": ".agents/skills", "opencode": ".config/opencode/skills", "claude": ".claude/skills"]
-
+@main struct AwakeCLI {
   static func output(_ value: [String: Any], code: Int32 = 0) -> Never {
     let data = try! JSONSerialization.data(withJSONObject: value, options: .sortedKeys)
     print(String(decoding: data, as: UTF8.self))
@@ -14,30 +9,6 @@ struct AwakeCLI {
   static func fail(_ reason: String, code: Int32 = 1, kind: String = "REQUEST_FAILED") -> Never {
     output(["ok": false, "error": reason, "errorCode": code == 64 ? "INVALID_ARGUMENTS" :
       (code == 69 ? "APP_UNREACHABLE" : kind)], code: code)
-  }
-
-  static func installSkill(_ target: String, home: URL, source: URL) -> Never {
-    guard let folder = targets[target] else {
-      fail("Choose awake install-skill codex, opencode or claude.", code: 64)
-    }
-    let fm = FileManager.default
-    let parent = home.appendingPathComponent(folder)
-    let link = parent.appendingPathComponent("awake")
-    guard fm.isReadableFile(atPath: source.appendingPathComponent("SKILL.md").path) else {
-      fail("Reinstall Awake to restore its bundled skill.", kind: "SKILL_MISSING")
-    }
-    var changed = false
-    if (try? fm.destinationOfSymbolicLink(atPath: link.path)) != source.path {
-      do {
-        try fm.createDirectory(at: parent, withIntermediateDirectories: true)
-        try fm.createSymbolicLink(at: link, withDestinationURL: source)
-        changed = true
-      } catch {
-        fail("Could not link \(link.path). Check permissions or an existing skill. Nothing was replaced.",
-          kind: "SKILL_LINK_FAILED")
-      }
-    }
-    output(["ok": true, "changed": changed, "path": link.path, "message": "Start a new agent session."])
   }
 
   static func main() {
@@ -57,10 +28,9 @@ struct AwakeCLI {
           "ensure <duration>": "Start or extend from now. Never poll this. Automatic sessions cannot extend.",
           "display on|off": "Save the closed-lid display preference with permission. On dims to zero.",
           "stop": "Shared session. Requires authorization. May sleep immediately if closed.",
-          "install-skill <target>": "Link bundled skill for current user with consent.",
           "version": "CLI version", "schema": "Command contract"
         ],
-        "targets": targets, "durations": DurationChoice.allCases.map { $0 == .forever ? "forever" : $0.title },
+        "durations": DurationChoice.allCases.map { $0 == .forever ? "forever" : $0.title },
         "fields": [
           "ok": "bool: command succeeded", "active": "bool: session exists",
           "origin": "manual (UI or CLI) or plugged (automatic). Absent when idle.",
@@ -78,18 +48,12 @@ struct AwakeCLI {
         "exitCodes": ["0": "success", "1": "failed or blocked", "64": "usage", "69": "app unreachable"]
       ])
     }
-    if args.count == 2 && args[0] == "install-skill" {
-      guard getuid() != 0 && geteuid() != 0 else { fail("Run as the logged-in user without sudo.") }
-      installSkill(args[1], home: FileManager.default.homeDirectoryForCurrentUser,
-        source: URL(fileURLWithPath: "/Applications/Awake.app/Contents/Resources/Skills/awake"))
-    }
     if help {
       print(
         """
         awake status                   Check session and closed-lid status
         awake preflight                Check lid readiness without starting or extending
         awake schema | version         JSON contract or CLI version
-        awake install-skill <target>   Link agent skill for codex, opencode or claude
         awake start 12h                Start a closed-lid session if none is running
         awake ensure 12h               Start or extend a session to at least 12 hours
         awake display on|off           Set whether to keep the screen on with the lid closed

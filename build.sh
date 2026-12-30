@@ -17,6 +17,7 @@ xcrun actool --output-format human-readable-text --platform macosx --minimum-dep
   --compile "$app/Contents/Resources" Packaging/Symbols.xcassets Packaging/Awake.icon
 test -s "$app/Contents/Resources/Awake.icns"
 test -s "$app/Contents/Resources/Assets.car"
+# Preserve existing skill links created by Awake 0.1.35.
 cp -R Skills "$app/Contents/Resources/"
 cp Packaging/Info.plist "$app/Contents/"
 cp "Packaging/$helper.plist" "$lib/LaunchDaemons/"
