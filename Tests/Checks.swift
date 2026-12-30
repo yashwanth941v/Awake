@@ -110,6 +110,10 @@ import Foundation
       expect(DisplayPolicy.hold(active: mask & 1 != 0, lidMode: mask & 2 != 0,
         keep: mask & 4 != 0, closed: mask & 8 != 0) == (mask == 15))
     }
+    expect(Power.cutoffs == [5, 10, 15, 20, 25, 30])
+    for n in Power.cutoffs { expect(Power.cutoff(for: n) == n) }
+    expect(Power.cutoff(for: 90) == 30)
+    expect(Power.cutoff(for: 0) == 5)
     expect(Power(ac: false, percent: 15).low(20))
     expect(Power(ac: false, percent: 20).low(20))
     expect(!Power(ac: false, percent: 21).low(20))

@@ -169,7 +169,7 @@ import ServiceManagement
       prefs.removeObject(forKey: "lidAction")
     }
     automatic = prefs.bool(forKey: "auto")
-    cutoff = min(90, max(5, prefs.integer(forKey: "limit")))
+    cutoff = Power.cutoff(for: prefs.integer(forKey: "limit"))
     hide = prefs.bool(forKey: "hide")
   }
   func launch() {

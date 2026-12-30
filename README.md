@@ -4,7 +4,7 @@ Keep local agents running on a MacBook while the screen is dark. Pick ∞, 30m, 
 
 ![Awake settings preview](Panel.png)
 
-**0.1.25 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
+**0.1.26 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
 
 ## Agent commands
 
@@ -27,7 +27,7 @@ awake status       # check active and protected
 - Save work and quit other sleep utilities before testing. The app refuses a closed-lid start while Amphetamine is running.
 - The installer adds Awake to Applications and a privileged background service to macOS. Installation needs an administrator. The test build is ad hoc signed and the package is unsigned. Keep macOS security protections enabled. Do not install if you cannot verify the source.
 - Open Awake, choose a duration and click Start. Wait for **Closed-lid mode on** before closing the lid. That message means macOS reported the override at the last check. It does not guarantee that a particular agent, network connection or display will work. If the helper is unavailable, you can explicitly turn off closed-lid mode for a lid-open session.
-- Launch at login and automatic start are off initially. Automatic sessions start on external power, including when enabled or launched while plugged in, and end on unplug. A manual stop stays stopped until the next power connection. Manual sessions keep their timer when unplugged. The battery stop defaults to 20%, adjustable from 5% to 90%.
+- Launch at login and automatic start are off initially. Automatic sessions start on external power, including when enabled or launched while plugged in, and end on unplug. A manual stop stays stopped until the next power connection. Manual sessions keep their timer when unplugged. The battery stop defaults to 20%, adjustable from 5% to 30% in 5% steps.
 - Open Awake again from Applications or Spotlight to recover a hidden icon. There is no telemetry.
 
 - **Run Mac with lid closed** keeps the Mac running so background tasks can continue when the lid shuts.

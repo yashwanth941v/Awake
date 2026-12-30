@@ -99,12 +99,12 @@ struct Panel: View {
               Text("Stop when battery reaches")
               Spacer()
               Picker("Stop when battery reaches", selection: $model.cutoff) {
-                ForEach(Array(stride(from: 5, through: 90, by: 5)), id: \.self) { n in
+                ForEach(Power.cutoffs, id: \.self) { n in
                   Text("\(n)%").tag(n)
                 }
               }.labelsHidden().fixedSize()
             }
-            setting("Hide icon between sessions", nil, $model.hide)
+            setting("Hide icon when no session is active", nil, $model.hide)
             if model.hide {
               Text("The icon hides after 30 seconds. Reopen Awake to bring it back.").foregroundStyle(.secondary)
                 .font(

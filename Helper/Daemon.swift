@@ -75,7 +75,7 @@ final class Controller: @unchecked Sendable {
     return ""
   }
   func hold(_ id: UUID, _ seconds: Double, _ limit: Int) -> String {
-    guard seconds.isFinite, seconds > 0, (5...90).contains(limit),
+    guard seconds.isFinite, seconds > 0, Power.cutoffs.contains(limit),
       !readPower().low(limit)
     else { return "Battery protection active" }
     switch state.request(id, current: status()) {

@@ -15,6 +15,11 @@ enum DurationChoice: Int, CaseIterable {
 }
 
 struct Power: Equatable {
+  static let cutoffs = [5, 10, 15, 20, 25, 30]
+  static func cutoff(for saved: Int) -> Int {
+    cutoffs.first { $0 >= saved } ?? 30
+  }
+
   let ac: Bool
   let percent: Int?
   func low(_ limit: Int) -> Bool {
