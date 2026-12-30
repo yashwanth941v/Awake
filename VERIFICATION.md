@@ -51,3 +51,5 @@ The 0.1.7 installed popover opened without a detectable Portal overlay. A matche
 ## 0.1.9 · Hidden CLI launches
 
 A bundled accessory launched with open -gj remained hidden even after ordering the panel front. A timer substitution advanced progress to 1 with isVisible still false. With unhideWithoutActivation on presentation and the original display link, the same hidden-launch probe showed the panel, both overlay directions, resize and reversal. CLI launches now use -g alone. Keep the accessory in the background without explicitly hiding it.
+
+Installed 0.1.9 via the paired installer and restored the indefinite session through the CLI. With Reduce Motion off, five consecutive complete open/close cycles showed a transient overlay above the borderless panel in both directions. The opening overlay appeared 18–42 ms after each first observed panel frame. The header sun rendered after opening. Window sampling establishes presentation and cleanup, not per-frame visual quality. Multi-display behavior remains unverified.
