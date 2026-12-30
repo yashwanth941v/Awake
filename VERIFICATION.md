@@ -24,3 +24,7 @@
 ## Research
 
 The installed Amphetamine 5.3.2 Power Protect AppleScript invoked sudo pmset -a disablesleep 1 or 0 using an existing admin-group sudoers exception. Awake implements its own helper and copies no Amphetamine code. Reports [19](https://github.com/x74353/Amphetamine/issues/19) and [33](https://github.com/x74353/Amphetamine/issues/33) describe similar inconsistencies. They do not prove the cause of any particular freeze. Automatic locking uses a private symbol also used by [Hammerspoon](https://github.com/Hammerspoon/hammerspoon/blob/master/extensions/caffeinate/libcaffeinate.m).
+
+## 0.1.4 installed desktop check · 30 December 2026
+
+With an indefinite session and Do nothing selected, the native test window recorded five correct submissions while the hardware lid sensor reported closed. The first closure was brief. The second started at 13:39:00 IST. The final successful submission was at 13:59:14 IST. Both the edit and button handlers checked lid state. The local test suite ran while closed. The power log showed no sleep transition during this test. This covered an unlocked desktop with intermittent agent activity. It did not test an unattended idle interval, a locked Mac or overnight reliability.
