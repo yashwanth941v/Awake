@@ -1,10 +1,25 @@
 import AppKit
 import Sparkle
 
+// Sparkle reuses the progress window after authorization. Restore focus once
+// at the actionable step, unless the user had already left during download.
+@MainActor final class UpdateUserDriver: SPUStandardUserDriver {
+  var restoreFocus = false
+
+  override func showReady(toInstallAndRelaunch reply: @escaping (SPUUserUpdateChoice) -> Void) {
+    super.showReady(toInstallAndRelaunch: reply)
+    if restoreFocus {
+      restoreFocus = false
+      showUpdateInFocus()
+    }
+  }
+}
+
 // The GUI owns the update flow. The sleep daemon never receives paths, URLs or installers.
 @MainActor final class PackageUpdater: NSObject, SPUUpdaterDelegate {
-  private lazy var controller = SPUStandardUpdaterController(
-    startingUpdater: false, updaterDelegate: self, userDriverDelegate: nil)
+  private let driver = UpdateUserDriver(hostBundle: .main, delegate: nil)
+  private lazy var updater = SPUUpdater(
+    hostBundle: .main, applicationBundle: .main, userDriver: driver, delegate: self)
   private var started = false
   private var expectedVersion: String?
   private weak var model: AwakeModel?
@@ -16,14 +31,20 @@ import Sparkle
     }
     self.model = model
     if !started {
-      controller.startUpdater()
+      do { try updater.start() } catch {
+        model.updates.installError = "Couldn’t start the updater. Reopen Awake and try again."
+        return
+      }
       started = true
     }
-    guard !controller.updater.sessionInProgress else { return }
+    if updater.sessionInProgress {
+      driver.showUpdateInFocus()
+      return
+    }
     model.updates.installError = nil
     model.updates.installing = true
     expectedVersion = version
-    controller.checkForUpdates(nil)
+    updater.checkForUpdates()
   }
 
   func updater(_ updater: SPUUpdater, shouldProceedWithUpdate item: SUAppcastItem,
@@ -37,8 +58,13 @@ import Sparkle
     }
   }
 
+  func updater(_ updater: SPUUpdater, willExtractUpdate item: SUAppcastItem) {
+    driver.restoreFocus = NSApp.isActive && expectedVersion == item.displayVersionString
+  }
+
   func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor check: SPUUpdateCheck, error: Error?) {
     model?.updates.finishInstallCheck(version: expectedVersion, failed: error != nil)
+    driver.restoreFocus = false
     expectedVersion = nil
   }
 }
