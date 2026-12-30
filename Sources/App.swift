@@ -111,6 +111,9 @@ import SwiftUI
       NSEvent.removeMonitor(menuClicks)
       self.menuClicks = nil
     }
+    var reset = Transaction()
+    reset.disablesAnimations = true
+    withTransaction(reset) { model.showDetails = false }
     model.manualReveal = false
     model.refreshVisibility()
   }

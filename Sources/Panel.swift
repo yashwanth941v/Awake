@@ -219,7 +219,7 @@ private struct DurationSegments: NSViewRepresentable {
       fade = Task {
         let began = CACurrentMediaTime()
         while !Task.isCancelled {
-          let t = min(1, (CACurrentMediaTime() - began) / 0.14)
+          let t = min(1, (CACurrentMediaTime() - began) / 0.21)
           draw(t * t * (3 - 2 * t))
           if t == 1 { return }
           try? await Task.sleep(for: .milliseconds(16))
