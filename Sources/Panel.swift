@@ -38,6 +38,16 @@ struct Panel: View {
       .animation(disclosureAnimation, value: expanded)
   }
 
+  private func settingsNote(_ text: String, expanded: Bool) -> some View {
+    disclosure(expanded) {
+      Text(text)
+        .font(.callout).foregroundStyle(.secondary)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, 6)
+    }
+  }
+
   private func setting(
     _ text: String, _ symbol: String?, _ binding: Binding<Bool>, disabled: Bool = false
   ) -> some View {
@@ -125,16 +135,12 @@ struct Panel: View {
                 }
               }.labelsHidden().fixedSize()
             }
-            setting("Hide icon when no session is active", nil, $model.hide)
-            if model.hide {
-              Text("The icon hides after 30 seconds. Reopen Awake to bring it back.").foregroundStyle(.secondary)
-                .font(
-                  .callout)
-            }
-            if model.automatic {
-              Text("Unplugging only stops sessions that started automatically.").font(
-                .callout
-              ).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 0) {
+              setting("Hide icon when no session is active", nil, $model.hide)
+              settingsNote("The icon hides after 30 seconds. Reopen Awake to bring it back.",
+                expanded: model.hide)
+              settingsNote("Unplugging only stops sessions that started automatically.",
+                expanded: model.automatic)
             }
           }.padding(.vertical, 8)
         }
