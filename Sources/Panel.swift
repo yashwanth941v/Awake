@@ -21,6 +21,7 @@ private struct MenuAction: ButtonStyle {
 
 struct Panel: View {
   @Bindable var model: AwakeModel
+  var flight: MenuFlight? = nil
   @State private var history = false
   private func setting(_ text: String, _ symbol: String?, _ binding: Binding<Bool>) -> some View {
     HStack(spacing: 9) {
@@ -33,6 +34,7 @@ struct Panel: View {
   var body: some View {
     VStack(spacing: 0) {
       HStack(spacing: 8) {
+        HeaderSun(active: model.active, flight: flight).accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 3) {
           Text(model.title).font(.body.weight(.semibold))
           Text(model.subtitle).font(.callout).foregroundStyle(.secondary)

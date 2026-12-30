@@ -4,7 +4,7 @@ Keep local agents running on a MacBook while the screen is dark. Pick ∞, 30m, 
 
 ![Awake settings preview](Panel.png)
 
-**0.1.6 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
+**0.1.7 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
 
 ## Agent commands
 
@@ -65,3 +65,9 @@ Turn off Launch at login, stop the session, verify normal sleep and quit Awake. 
 ## Release gate
 
 See [Verification](VERIFICATION.md). For distribution, review the private lock API and system-wide override, choose a license, set SIGN_IDENTITY and INSTALLER_IDENTITY to the appropriate Developer ID identities, then notarize and staple the resulting package. The local package should remain private until physical tests and independent review are complete.
+
+## Menu animation
+
+On macOS 15 and later, [Portal](https://github.com/Aeastr/Portal/tree/4c50aa9fe7e46ce2a2f74830fd03585d6347ecbe) moves the sun between the status item and header. Clicking the status item again requests the return animation. Outside clicks use native dismissal. Reduce Motion skips movement. macOS 14 uses static symbols.
+
+Vendor/Portal contains the upstream Swift sources at the revision in REVISION. The build links Portal into the menu app only and includes the MIT notice in Resources. No network fetch is needed.
