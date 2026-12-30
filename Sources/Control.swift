@@ -27,7 +27,7 @@ func sleepDisabled() -> Bool? {
         return Unmanaged.passRetained(data as CFData)
       }, &context, nil)
     guard let port, let source = CFMessagePortCreateRunLoopSource(nil, port, 0) else {
-      model.info = "Agent controls unavailable. Check for another Awake instance."
+      model.info = "Agents can’t reach Awake. Check whether another copy is running."
       return
     }
     CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)

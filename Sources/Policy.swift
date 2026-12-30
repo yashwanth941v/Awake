@@ -122,15 +122,15 @@ enum LidAction: String, CaseIterable {
   var title: String {
     switch self {
     case .nothing: "Do nothing"
-    case .sleepDisplay: "Sleep display"
+    case .sleepDisplay: "Turn off screen"
     case .lockScreen: "Lock screen"
     }
   }
   var detail: String {
     switch self {
-    case .nothing: "No sleep or lock request on close."
-    case .sleepDisplay: "macOS may also lock your screen, depending on your password settings."
-    case .lockScreen: "Request an immediate lock, even if macOS normally waits."
+    case .nothing: "Awake leaves the screen and lock settings alone."
+    case .sleepDisplay: "Skipped when an external display is active. macOS may lock the screen when it turns off."
+    case .lockScreen: "Asks macOS to lock immediately, even if you set a delay."
     }
   }
 }

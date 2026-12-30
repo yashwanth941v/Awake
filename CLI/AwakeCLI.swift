@@ -11,15 +11,16 @@ import Foundation
     if args.isEmpty || args == ["--help"] || args == ["help"] {
       print(
         """
-        awake status                   Read session and lid protection as JSON
-        awake start 12h                Start a new protected session
-        awake ensure 12h               Start or extend without shortening an existing session
-        awake display on|off           Prevent idle display sleep during sessions
-        awake dim on|off               Opt into zero brightness on lid close with display on and Do nothing
+        awake status                   Check session and closed-lid status
+        awake start 12h                Start a closed-lid session if none is running
+        awake ensure 12h               Start or extend a session to at least 12 hours
+        awake display on|off           Choose whether the screen stays on while idle
+        awake dim on|off               Dim to 0% on lid close (experimental)
         awake stop                     End the shared session
         Durations: 30m 1h 2h 4h 8h 12h forever
-        Commands print JSON. Check ok and protected before closing the lid.
-        Only stop sessions you own. All local agents share one session.
+        Display and dim preferences persist. Dimming requires display on and “Do nothing” on lid close.
+        Before closing the lid, check that ok, active and protected are all true in the JSON response.
+        All agents share one session. Only stop it with permission. Your Mac may sleep if the lid is closed.
         """)
       return
     }
@@ -30,7 +31,7 @@ import Foundation
     var port = CFMessagePortCreateRemote(nil, name)
     if port == nil {
       if command == .status || command == .stop {
-        fail("Awake is not reachable. Run awake start <duration> or open the app.", code: 69)
+        fail("Can’t reach Awake. Open the app, then run awake status.", code: 69)
       }
       let launch = Process()
       launch.executableURL = URL(fileURLWithPath: "/usr/bin/open")
@@ -38,21 +39,21 @@ import Foundation
       do {
         try launch.run()
         launch.waitUntilExit()
-      } catch { fail("Unable to open Awake.") }
+      } catch { fail("Couldn’t open /Applications/Awake.app. Check that Awake is installed.") }
       for _ in 0..<60 {
         Thread.sleep(forTimeInterval: 0.1)
         port = CFMessagePortCreateRemote(nil, name)
         if port != nil { break }
       }
     }
-    guard let port else { fail("No Awake control port in this login session.", code: 69) }
+    guard let port else { fail("Can’t reach Awake. Run awake status in the same macOS login session as the app.", code: 69) }
     func send(_ text: String) -> [String: Any] {
       var reply: Unmanaged<CFData>?
       let code = CFMessagePortSendRequest(
         port, 1, Data(text.utf8) as CFData, 2, 4, CFRunLoopMode.defaultMode.rawValue, &reply)
       guard code == kCFMessagePortSuccess, let data = reply?.takeRetainedValue(),
         let value = try? JSONSerialization.jsonObject(with: data as Data) as? [String: Any]
-      else { fail("Awake did not respond. Check status before retrying.") }
+      else { fail("Awake did not respond. Run awake status before retrying.") }
       return value
     }
     var result = send(args.joined(separator: " "))
@@ -67,7 +68,7 @@ import Foundation
       if result["protected"] as? Bool != true {
         result["ok"] = false
         if result["error"] == nil {
-          result["error"] = "Lid protection is unconfirmed. Leave the lid open."
+          result["error"] = "Couldn’t confirm closed-lid mode. Keep the lid open."
         }
       }
     }
@@ -80,7 +81,7 @@ import Foundation
       result["action"] = action
       if result["sleepDisabled"] as? Bool != false {
         result["ok"] = false
-        result["error"] = "Sleep restoration not confirmed."
+        result["error"] = "Couldn’t confirm that normal sleep resumed. Run awake status and check sleepDisabled."
       }
     }
     let data = try! JSONSerialization.data(withJSONObject: result, options: .sortedKeys)

@@ -68,10 +68,10 @@ struct Panel: View {
       DurationSegments(selection: $model.selectedDuration).controlSize(.large).frame(height: 32)
         .padding(.top, 10).padding(.bottom, 3)
       VStack(spacing: 6) {
-        setting("Stay awake with lid closed", "laptopcomputer", $model.closedMode).disabled(
+        setting("Run Mac with lid closed", "laptopcomputer", $model.closedMode).disabled(
           model.active
         ).onChange(of: model.closedMode) { _, on in if on { model.probe() } }
-        setting("Keep display awake", "display", $model.keepDisplay)
+        setting("Keep screen on when idle", "display", $model.keepDisplay)
         if model.keepDisplay {
           Text("Your Mac may stay unlocked.")
             .font(.callout).foregroundStyle(.secondary).frame(
@@ -81,9 +81,9 @@ struct Panel: View {
         if model.closedMode {
           VStack(alignment: .leading, spacing: 5) {
             HStack {
-              Text("On lid close")
+              Text("When lid closes")
               Spacer()
-              Picker("On lid close", selection: $model.lidAction) {
+              Picker("When lid closes", selection: $model.lidAction) {
                 ForEach(LidAction.allCases, id: \.self) { action in
                   Text(action.title).tag(action)
                 }
@@ -96,10 +96,10 @@ struct Panel: View {
             }
           }
           if model.keepDisplay && model.lidAction == .nothing {
-            setting("Dim to zero on lid close", "sun.min", $model.dimOnClose)
+            setting("Dim to 0% on lid close", "sun.min", $model.dimOnClose)
             if model.dimOnClose {
               Text(
-                "Experimental. Restores brightness on open. Use the brightness keys if the screen stays dark."
+                "Experimental. If the screen stays dark when you reopen the lid, use the brightness keys."
               )
               .font(.callout).foregroundStyle(.secondary).fixedSize(
                 horizontal: false, vertical: true)
@@ -107,10 +107,10 @@ struct Panel: View {
           }
           if !model.helperReady && !model.active {
             HStack(alignment: .firstTextBaseline) {
-              Text("Closed-lid sessions need the paired Awake installer.").foregroundStyle(
+              Text("Awake needs its helper to run with the lid closed.").foregroundStyle(
                 .secondary)
               Spacer()
-              Button("Check") { model.probe() }
+              Button("Retry") { model.probe() }
             }.font(.callout)
           }
         }
@@ -118,11 +118,11 @@ struct Panel: View {
           Button {
             model.sleepDisplay()
           } label: {
-            Text("Sleep Display Now").frame(maxWidth: .infinity, minHeight: 23, alignment: .leading)
+            Text("Turn Off All Displays Now").frame(maxWidth: .infinity, minHeight: 23, alignment: .leading)
               .contentShape(Rectangle())
           }.buttonStyle(MenuAction()).disabled(!model.canSleepDisplay)
-            .help("Sleep all displays. macOS may also lock your screen.")
-            .accessibilityHint("Affects all displays. macOS may also lock your screen.")
+            .help("Your Mac keeps running. macOS may lock the screen.")
+            .accessibilityHint("Your Mac keeps running. macOS may lock the screen.")
         }
         if !model.info.isEmpty || !model.lockWarning.isEmpty {
           Text(model.info.isEmpty ? model.lockWarning : model.info)
@@ -137,22 +137,22 @@ struct Panel: View {
               "Launch at login", nil, Binding(get: { model.login }, set: { model.setLogin($0) }))
             setting("Start when plugged in", nil, $model.automatic)
             HStack {
-              Text("Stop on battery at")
+              Text("Stop when battery reaches")
               Spacer()
-              Picker("Stop on battery at", selection: $model.cutoff) {
+              Picker("Stop when battery reaches", selection: $model.cutoff) {
                 ForEach(Array(stride(from: 5, through: 90, by: 5)), id: \.self) { n in
                   Text("\(n)%").tag(n)
                 }
               }.labelsHidden().fixedSize()
             }
-            setting("Hide icon when inactive", nil, $model.hide)
+            setting("Hide icon between sessions", nil, $model.hide)
             if model.hide {
-              Text("Hides after 30 seconds. Reopen Awake to show it.").foregroundStyle(.secondary)
+              Text("The icon hides after 30 seconds. Reopen Awake to bring it back.").foregroundStyle(.secondary)
                 .font(
                   .callout)
             }
             if model.automatic {
-              Text("Automatic sessions end when unplugged. Manual sessions keep their timer.").font(
+              Text("Unplugging only stops sessions that started automatically.").font(
                 .callout
               ).foregroundStyle(.secondary)
             }
@@ -171,6 +171,7 @@ struct Panel: View {
         }
         Spacer()
         Button("Quit Awake") { NSApp.terminate(nil) }.keyboardShortcut("q")
+          .help(model.active ? "Quitting ends this session." : "Quit Awake")
       }.buttonStyle(.plain).frame(minHeight: 22).padding(.vertical, 6)
     }.toggleStyle(.switch).controlSize(.small).font(.body)
       .padding(.horizontal, 14).frame(width: 308).fixedSize(horizontal: false, vertical: true)
@@ -215,7 +216,13 @@ private struct DurationSegments: NSViewRepresentable {
     control.setAccessibilityLabel("Session duration")
     for (i, choice) in Self.choices.enumerated() {
       control.setWidth(35, forSegment: i)
-      control.setToolTip(choice.title, forSegment: i)
+      let label = switch choice {
+      case .forever: "Indefinitely"
+      case .half: "30 minutes"
+      case .hour: "1 hour"
+      default: "\(choice.rawValue / 60) hours"
+      }
+      control.setToolTip(label, forSegment: i)
     }
     return control
   }

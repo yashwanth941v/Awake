@@ -63,12 +63,12 @@ final class Controller: @unchecked Sendable {
     state.restoring = true
     if status() != false {
       guard pm(["-a", "disablesleep", "0"]) != nil, status() == false else {
-        return "Restoring normal sleep. Retrying…"
+        return "Trying again to restore normal sleep…"
       }
     }
     do { try FileManager.default.removeItem(at: marker) } catch {
       if FileManager.default.fileExists(atPath: marker.path) {
-        return "Could not clear recovery record"
+        return "Couldn’t remove the sleep recovery file."
       }
     }
     state = GuardState()
@@ -81,19 +81,19 @@ final class Controller: @unchecked Sendable {
     switch state.request(id, current: status()) {
     case .enable:
       do { try Data("Awake v1".utf8).write(to: marker, options: .withoutOverwriting) } catch {
-        return "Recovery record unavailable"
+        return "Couldn’t save the sleep recovery file. Keep the lid open."
       }
       state.restoring = true
       guard pm(["-a", "disablesleep", "1"]) != nil, status() == true else {
         _ = restore()
-        return "macOS did not confirm lid protection"
+        return "macOS didn’t confirm closed-lid mode. Keep the lid open."
       }
       state.restoring = false
     case .renew: break
     case .restore:
       _ = restore()
-      return "Sleep setting changed outside Awake"
-    default: return "Check other sleep utilities or the helper"
+      return "Sleep settings changed outside Awake. Keep the lid open."
+    default: return "Can’t enable closed-lid mode. Check for other sleep apps."
     }
     floor = limit
     state.grant(id, now: now, seconds: seconds)

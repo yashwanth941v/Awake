@@ -4,7 +4,7 @@ Keep local agents running on a MacBook while the screen is dark. Pick ∞, 30m, 
 
 ![Awake settings preview](Panel.png)
 
-**0.1.18 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
+**0.1.19 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
 
 ## Agent commands
 
@@ -26,16 +26,17 @@ awake status       # check active and protected
 
 - Save work and quit other sleep utilities before testing. The app refuses a closed-lid start while Amphetamine is running.
 - The installer adds Awake to Applications and a privileged background service to macOS. Installation needs an administrator. The test build is ad hoc signed and the package is unsigned. Keep macOS security protections enabled. Do not install if you cannot verify the source.
-- Open Awake, choose a duration and click Start. Wait for **Lid protection on** before closing the lid. That message means macOS reported the override at the last check. It does not guarantee that a particular agent, network connection or display will work. If the helper is unavailable, you can explicitly turn off closed-lid mode for a lid-open session.
-- **On lid close** defaults to **Do nothing**. This action alone requests neither sleep nor lock. Existing macOS policies still apply. The new selector replaces both legacy toggles and starts at the default on upgrade.
-- **Sleep display** requests display sleep once on closure during a verified session with only the built-in screen active, online, awake and unmirrored. Depending on your password settings, macOS may lock immediately or after a delay.
+- Open Awake, choose a duration and click Start. Wait for **Closed-lid mode on** before closing the lid. That message means macOS reported the override at the last check. It does not guarantee that a particular agent, network connection or display will work. If the helper is unavailable, you can explicitly turn off closed-lid mode for a lid-open session.
+- **When lid closes** defaults to **Do nothing**. This action alone requests neither sleep nor lock. Existing macOS policies still apply. The new selector replaces both legacy toggles and starts at the default on upgrade.
+- **Turn off screen** requests display sleep once on closure during a verified session with only the built-in screen active, online, awake and unmirrored. Depending on your password settings, macOS may lock immediately or after a delay.
 - **Lock screen** explicitly requests an immediate lock using a private login framework symbol. That request can fail on some OS versions. Lock manually before leaving the Mac unattended.
 - Launch at login and automatic start are off initially. Automatic sessions start on external power, including when enabled or launched while plugged in, and end on unplug. A manual stop stays stopped until the next power connection. Manual sessions keep their timer when unplugged. The battery stop defaults to 20%, adjustable from 5% to 90%.
 - Open Awake again from Applications or Spotlight to recover a hidden icon. There is no telemetry.
 
-- **Sleep Display Now** requests immediate sleep for **all displays** during an active session. It uses the local macOS command `pmset displaysleepnow` without changing persistent settings or releasing the session. Input can wake the display and macOS may require authentication.
-- **Keep display awake** blocks idle display sleep during sessions. This can leave the desktop unlocked. Screen savers, explicit locks and security policies still apply. Locked sessions can block GUI agents while background work continues.
-- **Dim to zero on lid close** is experimental. With Do nothing and Keep display awake enabled, a separate process uses private DisplayServices APIs on a single active built-in display during verified protection. It attempts to restore brightness on open or session end if still near zero. If restoration fails, use the brightness keys. Dimming offers no security.
+- **Turn Off All Displays Now** requests immediate sleep for **all displays** during an active session. It uses the local macOS command `pmset displaysleepnow` without changing persistent settings or releasing the session. Input can wake the display and macOS may require authentication.
+- **Run Mac with lid closed** keeps the Mac running so background tasks can continue when the lid shuts.
+- **Keep screen on when idle** blocks idle display sleep during sessions. This can leave the desktop unlocked. Screen savers, explicit locks and security policies still apply. Locked sessions can block GUI agents while background work continues.
+- **Dim to 0% on lid close** is experimental. With Do nothing and Keep screen on when idle enabled, a separate process uses private DisplayServices APIs on a single active built-in display during verified protection. It attempts to restore brightness on open or session end if still near zero. If restoration fails, use the brightness keys. Dimming offers no security.
 - Both preferences default off. Awake never simulates input.
 
 ## Build and verify

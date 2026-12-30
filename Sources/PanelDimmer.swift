@@ -82,7 +82,7 @@ enum PanelWorker {
         if code == 3 {
           self.warning?("Couldn’t restore brightness. Use the brightness keys.")
         } else if code != 0 {
-          self.warning?("Dimming unavailable. Check the built-in display.")
+          self.warning?("Couldn’t dim the built-in screen.")
         }
       }
     }
@@ -90,6 +90,6 @@ enum PanelWorker {
       try child.run()
       worker = child
       signal = pipe.fileHandleForWriting
-    } catch { warning?("Couldn’t start display dimming.") }
+    } catch { warning?("Couldn’t start the dimming helper.") }
   }
 }

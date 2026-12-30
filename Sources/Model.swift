@@ -37,7 +37,7 @@ import ServiceManagement
   private func reconcileDisplay() {
     let wanted = active && keepDisplay
     if !displayHold.update(wanted) {
-      info = wanted ? "Couldn’t prevent display sleep." : "Couldn’t release the display assertion."
+      info = wanted ? "Couldn’t keep the screen on while idle." : "The screen may stay on while idle."
     }
     if displayHeld != displayHold.held { displayHeld = displayHold.held }
     dimmer.update(
@@ -70,7 +70,7 @@ import ServiceManagement
         return
       }
       let ok = await DisplaySleep.request()
-      if !ok { info = "macOS declined display sleep. Check the session status." }
+      if !ok { info = "Couldn’t turn off the screen. Lock your Mac before leaving it unattended." }
     }
   }
   #if PREVIEW
@@ -125,8 +125,8 @@ import ServiceManagement
   }
   var title: String {
     if !active { return "Awake" }
-    if !closedMode { return "Lid open only" }
-    return verified ? "Lid protection on" : "Checking protection"
+    if !closedMode { return "Keep the lid open" }
+    return verified ? "Closed-lid mode on" : "Keep lid open for now"
   }
   var subtitle: String {
     if let session {
@@ -134,7 +134,7 @@ import ServiceManagement
         session.end.map { "Until " + $0.formatted(date: .omitted, time: .shortened) }
         ?? "Indefinitely"
       guard session.origin == .plugged else { return end }
-      return session.end == nil ? "While plugged in" : end + " or unplug"
+      return session.end == nil ? "While plugged in" : end + " or until unplugged"
     }
     return power.ac ? "Connected to power" : power.percent.map { "Battery · \($0)%" } ?? "Ready"
   }
@@ -171,7 +171,7 @@ import ServiceManagement
   func setLogin(_ on: Bool) {
     do {
       if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-      info = SMAppService.mainApp.status == .requiresApproval ? "Approve Awake in Login Items." : ""
+      info = SMAppService.mainApp.status == .requiresApproval ? "Allow Awake in System Settings → Login Items & Extensions." : ""
     } catch { info = error.localizedDescription }
     login = SMAppService.mainApp.status == .enabled
   }
@@ -205,7 +205,7 @@ import ServiceManagement
     }
     guard closedMode else { return }
     if request != nil && now.timeIntervalSince(sentAt) > 9 {
-      fail("Helper timed out. Check installation.")
+      fail("The helper didn’t respond. Keep the lid open and try again.")
     } else if request == nil && (force || justClosed || now.timeIntervalSince(confirmed) >= 10) {
       renew()
     }
@@ -217,13 +217,13 @@ import ServiceManagement
         "/System/Library/PrivateFrameworks/login.framework/Versions/Current/login", RTLD_LAZY),
       let fn = dlsym(lib, "SACLockScreenImmediate")
     else {
-      lockWarning = "Lock unavailable. Lock manually before closing."
+      lockWarning = "Awake can’t lock the screen. Press Control–Command–Q to lock it."
       return
     }
     defer { dlclose(lib) }
     typealias ScreenLock = @convention(c) () -> Int32
     let result = unsafeBitCast(fn, to: ScreenLock.self)()
-    if result != 0 { lockWarning = "Lock request failed. Lock manually." }
+    if result != 0 { lockWarning = "Couldn’t lock the screen. Press Control–Command–Q to lock it." }
   }
   func start(_ origin: Session.Origin = .manual, requested: DurationChoice? = nil) {
     guard !active else { return }
@@ -231,14 +231,14 @@ import ServiceManagement
     lockWarning = ""
     power = readPower()
     guard !power.low(cutoff) else {
-      fail("Connect power to start at this battery level.")
+      fail("Plug in your Mac to start a session.")
       return
     }
     if closedMode
       && !NSRunningApplication.runningApplications(withBundleIdentifier: "com.if.Amphetamine")
         .isEmpty
     {
-      fail("Quit Amphetamine before starting lid protection.")
+      fail("Quit Amphetamine to use closed-lid mode.")
       return
     }
     var newID: IOPMAssertionID = 0
@@ -248,7 +248,7 @@ import ServiceManagement
         IOPMAssertionLevel(kIOPMAssertionLevelOn), "Awake · Agent session" as CFString, &newID)
         == kIOReturnSuccess
     else {
-      fail("macOS declined the idle sleep request.")
+      fail("Couldn’t keep your Mac running while idle.")
       return
     }
     assertion = newID
@@ -298,7 +298,7 @@ import ServiceManagement
         self.link = nil
         self.helperReady = false
         if self.active && self.closedMode {
-          self.fail("Lost the helper connection. Check lid protection.")
+          self.fail("Session ended. Awake lost contact with its helper. Keep the lid open.")
         }
       }
     }
@@ -341,7 +341,7 @@ import ServiceManagement
         Task { @MainActor in
           guard let self, self.request == id else { return }
           self.helperReady = false
-          self.fail("Install the paired Awake package for closed-lid sessions.")
+          self.fail("Keep the lid open. Run the Awake installer to reinstall the helper.")
         }
       } as? GuardAPI
     let seconds = min(35, session.end?.timeIntervalSinceNow ?? 35)
@@ -384,14 +384,14 @@ extension AwakeModel {
       }
     case .start(let d), .ensure(let d):
       if !closedMode {
-        error = "Enable closed-lid sessions in Awake first."
+        error = "Turn on “Run Mac with lid closed” in Awake first."
       } else if !active {
         start(requested: d)
         if active { action = "started" } else { error = info }
       } else if args.first == "start" {
-        error = "A session is active. Use ensure to extend it."
+        error = "A session is running. Use awake ensure <duration> to extend it."
       } else if session?.origin == .plugged {
-        error = "Existing session ends on unplug. Stop it before requesting a timer."
+        error = "Unplugging ends this automatic session. It can’t be extended with awake ensure."
       } else {
         let candidate = Session(d, origin: .manual, now: Date())
         if let end = session?.end, candidate.end == nil || candidate.end! > end {
@@ -401,7 +401,7 @@ extension AwakeModel {
           action = "unchanged"
         }
       }
-    case nil: error = "Invalid command"
+    case nil: error = "Unknown command. Run awake --help."
     }
     let disabled = sleepDisabled()
     let protected =
