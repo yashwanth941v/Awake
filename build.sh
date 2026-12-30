@@ -40,6 +40,12 @@ swiftc "${flags[@]}" -F "$stage/tools" -Xlinker -rpath -Xlinker @executable_path
 codesign "${sign[@]}" "$app"
 mkdir -p "$root/usr/local/bin"
 version="$(plutil -extract CFBundleShortVersionString raw Packaging/Info.plist)"
+buildNumber="$(plutil -extract CFBundleVersion raw Packaging/Info.plist)"
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$buildNumber" =~ ^[0-9]+$ ]]
+mkdir "$stage/scripts"
+sed "s/@VERSION@/$version/g; s/@BUILD@/$buildNumber/g" Packaging/scripts/preinstall > "$stage/scripts/preinstall"
+cp Packaging/scripts/postinstall "$stage/scripts/"
+chmod 755 "$stage/scripts/"*
 echo "let cliVersion = \"$version\"" > "$stage/Version.swift"
 swiftc "${flags[@]}" Sources/Policy.swift CLI/AwakeCLI.swift "$stage/Version.swift" -o "$root/usr/local/bin/awake"
 codesign "${sign[@]}" --identifier com.yashwanth.awake.cli "$root/usr/local/bin/awake"
@@ -57,6 +63,6 @@ pkgbuild --analyze --root "$root" "$stage/components.plist"
 /usr/bin/plutil -replace 0.BundleIsRelocatable -bool NO "$stage/components.plist"
 args=()
 if [[ -n "${INSTALLER_IDENTITY:-}" ]]; then args=(--sign "$INSTALLER_IDENTITY"); fi
-pkgbuild --root "$root" --ownership recommended --identifier com.yashwanth.awake.pkg --version "$version" --install-location / --component-plist "$stage/components.plist" --scripts Packaging/scripts ${args[@]+"${args[@]}"} "$out/Awake.pkg"
+pkgbuild --root "$root" --ownership recommended --identifier com.yashwanth.awake.pkg --version "$version" --install-location / --component-plist "$stage/components.plist" --scripts "$stage/scripts" ${args[@]+"${args[@]}"} "$out/Awake.pkg"
 pkgutil --payload-files "$out/Awake.pkg"
 echo "Built $out/Awake.pkg"

@@ -1,6 +1,31 @@
 #!/bin/sh
 set -eu
 [ "$3" = "/" ] || exit 1
+# PackageKit can skip a newer .app while still replacing the loose CLI and
+# daemon. Reject the whole transaction before touching the running service.
+app=/Applications/Awake.app
+if [ -e "$app" ] || [ -L "$app" ]; then
+    plist="$app/Contents/Info.plist"
+    if [ -L "$app" ] || [ "$(/usr/bin/plutil -extract CFBundleIdentifier raw "$plist")" != com.yashwanth.awake ]; then
+        echo "Cannot identify the existing Awake app. Installation stopped." >&2
+        exit 1
+    fi
+    version=$(/usr/bin/plutil -extract CFBundleShortVersionString raw "$plist")
+    build=$(/usr/bin/plutil -extract CFBundleVersion raw "$plist")
+    if ! /usr/bin/awk -v old="$version" -v new="@VERSION@" -v oldBuild="$build" -v newBuild="@BUILD@" '
+        BEGIN {
+            if (old !~ /^[0-9]+[.][0-9]+[.][0-9]+$/ || oldBuild !~ /^[0-9]+$/) exit 1
+            if (oldBuild + 0 > newBuild + 0) exit 1
+            split(old, a, "[.]")
+            split(new, b, "[.]")
+            for (i = 1; i <= 3; i++) {
+                if (a[i] + 0 != b[i] + 0) exit (a[i] + 0 > b[i] + 0)
+            }
+        }'; then
+        echo "Cannot downgrade Awake. Use the same or a newer installer." >&2
+        exit 1
+    fi
+fi
 if /usr/bin/pgrep -x Awake >/dev/null; then
     echo "Quit Awake before installing." >&2
     exit 1

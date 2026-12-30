@@ -25,3 +25,4 @@ if grep -q install-skill "$scratch/schema.json"; then exit 1; fi
 echo "CLI discovery and usage checks passed."
 swiftc -swift-version 6 -module-cache-path "$out/check-cache" Sources/Updates.swift Tests/UpdateChecks.swift -o "$out/update-checks"
 "$out/update-checks"
+bash Tests/installer.sh
