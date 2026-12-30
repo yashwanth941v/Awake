@@ -151,37 +151,28 @@ struct Panel: View {
             Divider()
             setting("Auto-check for updates", nil, Binding(get: { model.updates.monthly }, set: { model.updates.monthly = $0 }))
               .help("Checks GitHub Releases once a month. Nothing installs automatically.")
-            VStack(spacing: 0) {
+            if let version = model.updates.available {
+              HStack {
+                Text("Awake \(version) available")
+                Spacer()
+                Button("Update") { model.installer.begin(version: version, model: model) }
+                  .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+                  .disabled(model.active || model.updates.installing)
+              }
+              if model.active {
+                Text("Stop the session to update.").font(.callout).foregroundStyle(.secondary)
+              } else if let error = model.updates.installError {
+                Text(error).font(.callout).foregroundStyle(.secondary)
+              }
+            } else {
               HStack {
                 Text(model.updates.feedback ?? "Awake \(model.updates.installed)")
                   .font(.callout).foregroundStyle(.secondary)
                   .contentTransition(.opacity)
                   .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: model.updates.feedback)
                 Spacer()
-                Button("Check for Updates") {
-                  model.updates.check()
-                }.buttonStyle(.bordered).buttonBorderShape(.capsule)
-                  .fixedSize()
-              }
-              disclosure(model.updates.available != nil) {
-                VStack(alignment: .leading, spacing: 4) {
-                  HStack {
-                    Text("Awake \(model.updates.available ?? "") available")
-                    Spacer()
-                    Button("Update") {
-                      if let version = model.updates.available {
-                        model.installer.begin(version: version, model: model)
-                      }
-                    }
-                      .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
-                      .disabled(model.active || model.updates.installing)
-                  }
-                  if model.active {
-                    Text("Stop the session to update.").font(.callout).foregroundStyle(.secondary)
-                  } else if let error = model.updates.installError {
-                    Text(error).font(.callout).foregroundStyle(.secondary)
-                  }
-                }.padding(.top, 6)
+                Button("Check for Updates") { model.updates.check() }
+                  .buttonStyle(.bordered).buttonBorderShape(.capsule).fixedSize()
               }
             }
           }.padding(.vertical, 8)

@@ -33,6 +33,14 @@ import Foundation
     prefs.set("0.1.44", forKey: "availableVersion")
     let checker = UpdateChecker(prefs: prefs, installed: "0.1.43")
     precondition(checker.monthly && checker.available == "0.1.44")
+    checker.installing = true
+    checker.finishInstallCheck(version: "0.1.44", failed: false)
+    precondition(!checker.installing && checker.available == "0.1.44")
+    checker.finishInstallCheck(version: "0.1.43", failed: true)
+    precondition(checker.available == "0.1.44")
+    checker.finishInstallCheck(version: "0.1.44", failed: true)
+    precondition(checker.available == nil && prefs.string(forKey: "availableVersion") == nil)
+    prefs.set("0.1.44", forKey: "availableVersion")
     checker.monthly = false
     let upgraded = UpdateChecker(prefs: prefs, installed: "0.1.44")
     upgraded.schedule()

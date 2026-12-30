@@ -94,6 +94,14 @@ struct AwakeRelease: Decodable {
     RunLoop.main.add(wake, forMode: .default)
   }
 
+  func finishInstallCheck(version: String?, failed: Bool) {
+    installing = false
+    // An obsolete offer must not permanently hide the manual check button.
+    guard failed, let version, available == version else { return }
+    available = nil
+    prefs.removeObject(forKey: "availableVersion")
+  }
+
   func check(manual: Bool = true) {
     if manual { installError = nil }
     if manual && !self.manual {

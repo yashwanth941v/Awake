@@ -38,7 +38,7 @@ import Sparkle
   }
 
   func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor check: SPUUpdateCheck, error: Error?) {
-    model?.updates.installing = false
+    model?.updates.finishInstallCheck(version: expectedVersion, failed: error != nil)
     expectedVersion = nil
   }
 }
