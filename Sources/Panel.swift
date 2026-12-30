@@ -63,7 +63,8 @@ struct Panel: View {
           .disabled(!model.active && model.closedMode && !model.helperReady)
       }.padding(.top, 11).padding(.bottom, 8)
       Divider()
-      DurationSegments(selection: $model.selectedDuration).frame(height: 26).padding(.top, 8)
+      DurationSegments(selection: $model.selectedDuration).controlSize(.large).frame(height: 32)
+        .padding(.top, 10).padding(.bottom, 3)
       VStack(spacing: 6) {
         setting("Stay awake with lid closed", "laptopcomputer", $model.closedMode).disabled(
           model.active
@@ -213,7 +214,15 @@ private struct DurationSegments: NSViewRepresentable {
       labels: Self.choices.map { $0 == .forever ? "∞" : $0.title },
       trackingMode: .selectOne, target: context.coordinator,
       action: #selector(Coordinator.changed(_:)))
-    control.controlSize = .small
+    control.controlSize = .large
+    control.font = .systemFont(ofSize: 13, weight: .medium)
+    if let infinity = NSImage(
+      systemSymbolName: "infinity", accessibilityDescription: "Indefinitely")?
+      .withSymbolConfiguration(.init(pointSize: 12, weight: .medium))
+    {
+      control.setLabel("", forSegment: 0)
+      control.setImage(infinity, forSegment: 0)
+    }
     control.segmentDistribution = .fillEqually
     control.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     control.setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -221,6 +230,7 @@ private struct DurationSegments: NSViewRepresentable {
     if #available(macOS 27, *) { control.role = .tabs }
     control.setAccessibilityLabel("Session duration")
     for (i, choice) in Self.choices.enumerated() {
+      control.setWidth(35, forSegment: i)
       control.setToolTip(choice.title, forSegment: i)
     }
     return control

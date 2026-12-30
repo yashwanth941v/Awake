@@ -62,3 +62,7 @@ An isolated native popover expanded from 232 to 369 points and returned to 232 p
 ## 0.1.14 · Duration and laptop symbols
 
 257 simulated checks and XPC recovery passed. Rendered the two custom symbols at 22 × 16 points in light and dark previews. Dragging the native segmented picker from infinity to 4h worked in a standalone control test. The installed idle popover exposed all seven choices. An isolated active model with power polling disabled accepted every preset and stayed active. Continuous helper protection while retiming a live session remains unverified.
+
+## 0.1.15–0.1.16 · Native tab sizing and delayed hide
+
+The compact AppKit tabs were enlarged to a 28-point capsule. The preview shows seven evenly spaced choices and a centered infinity symbol. The 30-second hide test cancelled the first request and removed the idle item about 32 seconds after the second request. System scheduling can delay the callback. Empty menu-bar dismissal needs a physical click test. 257 simulated checks and XPC recovery passed.
