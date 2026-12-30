@@ -8,4 +8,4 @@ Use the command line instead of clicking the menu bar. Run in the Mac owner's lo
 - Only stop a shared session with authorization. Use `/usr/local/bin/awake stop`. Stopping may put a closed Mac to sleep immediately.
 - Build using ./build.sh and test with ./test.sh. Tests use simulated power. Coordinate all physical lid tests and any install or upgrade with the user.
 - Read the ensure response. Actions are started, extended or unchanged. A second start refuses to overwrite a session. No per-agent ownership is enforced.
-- For GUI jobs, check displayAssertion and lidAction. With authorization, awake display on prevents idle display sleep. awake dim on requests experimental dimming on close. Both preferences persist. Neither unlocks a Mac. Check real GUI access separately.
+- For GUI jobs, check keepDisplayAwake before closing the lid. With authorization, awake display on saves a preference to prevent idle display sleep only while the lid is closed. Check displayAssertion after closing. This does not unlock a Mac. Check real GUI access separately.

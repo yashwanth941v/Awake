@@ -4,7 +4,7 @@ Keep local agents running on a MacBook while the screen is dark. Pick ∞, 30m, 
 
 ![Awake settings preview](Panel.png)
 
-**0.1.20 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
+**0.1.21 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
 
 ## Agent commands
 
@@ -16,7 +16,7 @@ awake ensure 12h   # create, extend or reuse
 awake status       # check active and protected
 ```
 
-- Use `awake start 30m` to require a fresh session, or `awake stop` to end the shared one. With permission, `awake display on|off` and `awake dim on|off` change saved preferences. For GUI jobs check `displayAssertion` as well as `protected`.
+- Use `awake start 30m` to require a fresh session, or `awake stop` to end the shared one. With permission, `awake display on|off` changes the saved closed-lid display preference. For GUI jobs check `displayAssertion` as well as `protected`.
 - All commands return JSON except help. Check the exit code, `ok` and `protected`. A true `protected` requires an active, recently verified closed-lid session and live SleepDisabled readback. Status is read-only. Exit 69 means the app is unreachable.
 - Start refuses to replace an existing session. Ensure starts or extends to at least the duration requested from now, without shortening another session. Use `forever` for indefinite protection. An automatic session on power needs explicit handling before replacing it. The command respects the user's lid mode and battery preferences.
 - One shared session serves every agent in that login. Only stop a session when authorized. An agent that finds an existing session should leave it running. Stop can immediately allow sleep with the lid down.
@@ -31,11 +31,10 @@ awake status       # check active and protected
 - Open Awake again from Applications or Spotlight to recover a hidden icon. There is no telemetry.
 
 - **Run Mac with lid closed** keeps the Mac running so background tasks can continue when the lid shuts.
-- **Keep screen on** prevents automatic display sleep during a session. Switching it off during a session requests immediate sleep for all displays with `pmset displaysleepnow`. This also applies to `awake display off`. Repeating off, launching Awake or changing preferences without a session does not sleep the screen.
+- **Keep screen on** prevents idle display sleep only with the lid closed during a closed-lid session. With the lid open, macOS controls display sleep. Changing the switch or running `awake display off` never requests immediate sleep. Brightness is manual.
+- At or below the battery cutoff, Start stays disabled until you connect power or the battery rises above the cutoff.
 - With the switch off, closing the lid in a verified closed-lid session also requests sleep if the built-in display is the only online display and is active, awake and unmirrored. Input can wake the screen again. Awake leaves locking to macOS. A locked desktop can block GUI agents while background work continues.
 - Upgrading from the old sleep or lock action sets **Keep screen on** to off. Awake no longer forces an immediate lock. Lock manually before leaving if your Mac has a password delay.
-- **Dim to 0% on lid close** is experimental. With Keep screen on and closed-lid mode enabled, a separate process uses private DisplayServices APIs on a single active built-in display during verified protection. It attempts to restore brightness on open or session end if still near zero. If restoration fails, use the brightness keys. Dimming offers no security.
-- Both preferences default off. Awake never simulates input.
 
 ## Build and verify
 
@@ -63,7 +62,7 @@ Turn off Launch at login, stop the session, verify normal sleep and quit Awake. 
 
 ## Release gate
 
-See [Verification](VERIFICATION.md). For distribution, review the private dimming API and system-wide override, choose a license, set SIGN_IDENTITY and INSTALLER_IDENTITY to the appropriate Developer ID identities, then notarize and staple the resulting package. The local package should remain private until physical tests and independent review are complete.
+See [Verification](VERIFICATION.md). For distribution, review the system-wide override, choose a license, set SIGN_IDENTITY and INSTALLER_IDENTITY to the appropriate Developer ID identities, then notarize and staple the resulting package. The local package should remain private until physical tests and independent review are complete.
 
 ## Menu behavior
 

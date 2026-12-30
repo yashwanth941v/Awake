@@ -66,8 +66,8 @@ struct GuardState {
 
 enum DisplayPolicy {
   static let arguments = ["displaysleepnow"]
-  static func sleepOnChange(active: Bool, wasOn: Bool, isOn: Bool, held: Bool) -> Bool {
-    active && wasOn && !isOn && !held
+  static func hold(active: Bool, lidMode: Bool, keep: Bool, closed: Bool) -> Bool {
+    active && lidMode && keep && closed
   }
   static func initialDisplay(saved: Bool, legacyAction: String?) -> Bool {
     saved && legacyAction != "sleepDisplay" && legacyAction != "lockScreen"
@@ -83,17 +83,12 @@ enum DisplayPolicy {
 enum ControlCommand: Equatable {
   case status, stop
   case display(Bool)
-  case dim(Bool)
   case start(DurationChoice)
   case ensure(DurationChoice)
   init?(_ args: [String]) {
     if args.count == 2, ["on", "off"].contains(args[1]) {
       if args[0] == "display" {
         self = .display(args[1] == "on")
-        return
-      }
-      if args[0] == "dim" {
-        self = .dim(args[1] == "on")
         return
       }
     }
@@ -115,15 +110,3 @@ enum ControlCommand: Equatable {
 }
 
 let controlName = "com.yashwanth.awake.control.\(getuid())"
-
-enum ScreenPolicy {
-  static func shouldDim(
-    enabled: Bool, displayHeld: Bool, protected: Bool, closed: Bool?
-  ) -> Bool {
-    enabled && displayHeld && protected && closed == true
-  }
-  static func restore(previous: Float, current: Float) -> Float? {
-    guard (0...1).contains(previous), previous > 0, (0...0.01).contains(current) else { return nil }
-    return previous
-  }
-}

@@ -1,6 +1,19 @@
 import AppKit
 
 let destination = URL(fileURLWithPath: CommandLine.arguments[1])
+// Use the exact active menu glyph, including its eye cutouts.
+let symbol = try String(contentsOfFile:
+  "Packaging/Symbols.xcassets/AwakeLaptopActive.symbolset/AwakeLaptopActive.svg", encoding: .utf8)
+guard let regular = symbol.split(separator: "\n").first(where: { $0.contains("id=\"Regular-S\"") }),
+  let start = regular.range(of: "<path "), let end = regular.range(of: "/>") else {
+  fatalError("Missing regular Awake laptop path")
+}
+let svg = """
+<svg xmlns="http://www.w3.org/2000/svg" width="696" height="456" viewBox="0 -74 116 76">
+<g fill="white" fill-rule="evenodd">\(regular[start.lowerBound..<end.upperBound])</g>
+</svg>
+"""
+guard let glyph = NSImage(data: Data(svg.utf8)) else { fatalError("Invalid laptop glyph") }
 for size in [16, 32, 128, 256, 512] {
   for scale in [1, 2] {
     let n = size * scale
@@ -29,27 +42,7 @@ for size in [16, 32, 128, 256, 512] {
     NSColor.white.withAlphaComponent(0.43).setStroke()
     tile.lineWidth = 6
     tile.stroke()
-    cg.saveGState()
-    cg.clip(to: CGRect(x: 200, y: 459, width: 624, height: 400))
-    NSColor.white.setFill()
-    NSBezierPath(ovalIn: NSRect(x: 327, y: 275, width: 370, height: 370)).fill()
-    cg.restoreGState()
-    NSColor.white.setStroke()
-    for i in 0...6 {
-      let a = Double(i) * Double.pi / 6
-      let p = NSBezierPath()
-      p.move(to: NSPoint(x: 512 + cos(a) * 249, y: 476 + sin(a) * 249))
-      p.line(to: NSPoint(x: 512 + cos(a) * 299, y: 476 + sin(a) * 299))
-      p.lineCapStyle = .round
-      p.lineWidth = 43
-      p.stroke()
-    }
-    for (y, w) in [(383, 502), (303, 286)] {
-      NSColor.white.setFill()
-      NSBezierPath(
-        roundedRect: NSRect(x: 512 - w / 2, y: y, width: w, height: 42), xRadius: 21, yRadius: 21
-      ).fill()
-    }
+    glyph.draw(in: NSRect(x: 193, y: 303, width: 638, height: 418))
     NSGraphicsContext.restoreGraphicsState()
     let name = "icon_\(size)x\(size)" + (scale == 2 ? "@2x" : "") + ".png"
     try bitmap.representation(using: .png, properties: [:])!.write(

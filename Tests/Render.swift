@@ -6,7 +6,7 @@ import SwiftUI
     NSApp.setActivationPolicy(.prohibited)
     let m = AwakeModel()
     m.helperReady = true
-    m.power = Power(ac: true, percent: 82)
+    m.power = CommandLine.arguments.contains("--low") ? Power(ac: false, percent: 1) : Power(ac: true, percent: 82)
     m.showDetails = CommandLine.arguments.contains("--settings")
     #if PREVIEW
       m.keepDisplay = !CommandLine.arguments.contains("--screen-off")

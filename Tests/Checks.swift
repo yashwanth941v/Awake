@@ -85,8 +85,8 @@ import Foundation
       let c = flags & 4 != 0
       let d = flags & 8 != 0
       expect(
-        DisplayPolicy.sleepOnChange(active: a, wasOn: b, isOn: c, held: d)
-          == (flags == 3))
+        !DisplayPolicy.onClose(
+          enabled: a, justClosed: false, lidMode: b, verified: c, eligible: d))
       expect(
         DisplayPolicy.onClose(enabled: a, justClosed: b, lidMode: c, verified: d, eligible: true)
           == (flags == 15))
@@ -107,16 +107,15 @@ import Foundation
       }
     }
     for mask in 0..<16 {
-      let dim = ScreenPolicy.shouldDim(
-        enabled: mask & 1 != 0, displayHeld: mask & 2 != 0, protected: mask & 4 != 0,
-        closed: mask & 8 != 0)
-      expect(dim == (mask == 15))
+      expect(DisplayPolicy.hold(active: mask & 1 != 0, lidMode: mask & 2 != 0,
+        keep: mask & 4 != 0, closed: mask & 8 != 0) == (mask == 15))
     }
-    expect(ScreenPolicy.restore(previous: 0.6, current: 0) == 0.6)
-    expect(ScreenPolicy.restore(previous: 0.6, current: 0.2) == nil)
-    expect(ScreenPolicy.restore(previous: 0, current: 0) == nil)
+    expect(Power(ac: false, percent: 15).low(20))
+    expect(Power(ac: false, percent: 20).low(20))
+    expect(!Power(ac: false, percent: 21).low(20))
+    expect(!Power(ac: true, percent: 15).low(20))
     expect(ControlCommand(["display", "on"]) == .display(true))
-    expect(ControlCommand(["dim", "off"]) == .dim(false))
+    expect(ControlCommand(["dim", "off"]) == nil)
     expect(ControlCommand(["dim", "1"]) == nil)
     print("Passed \(count) checks. Power changes simulated.")
   }

@@ -20,48 +20,33 @@ import ServiceManagement
   var active: Bool { session != nil }
   var verified = false
   private let displayHold = DisplayHold()
-  private let dimmer = PanelDimmer()
   private(set) var displayHeld = false
   var keepDisplay = false {
     didSet {
       prefs.set(keepDisplay, forKey: "keepDisplay")
       reconcileDisplay()
-      if DisplayPolicy.sleepOnChange(
-        active: active, wasOn: oldValue, isOn: keepDisplay, held: displayHeld)
-      {
-        sleepDisplay(automaticRequest: false)
-      }
     }
   }
-  var dimOnClose = false {
-    didSet {
-      prefs.set(dimOnClose, forKey: "dimOnClose")
-      reconcileDisplay()
-    }
+  private var wantsDisplay: Bool {
+    DisplayPolicy.hold(active: active, lidMode: closedMode, keep: keepDisplay, closed: wasClosed)
   }
   private func reconcileDisplay() {
-    let wanted = active && keepDisplay
+    let wanted = wantsDisplay
     if !displayHold.update(wanted) {
       info = wanted ? "Couldn’t keep the screen on while idle." : "The screen may stay on while idle."
     }
     if displayHeld != displayHold.held { displayHeld = displayHold.held }
-    dimmer.update(
-      ScreenPolicy.shouldDim(
-        enabled: dimOnClose, displayHeld: displayHeld && wanted,
-        protected: closedMode && verified && sleepDisabled() == true,
-        closed: wasClosed))
   }
   private var sleepOnClose: Bool { closedMode && !keepDisplay }
   private(set) var requestingDisplay = false
-  private func sleepDisplay(automaticRequest: Bool) {
+  private func sleepDisplayOnLidClose() {
     guard !requestingDisplay else { return }
     requestingDisplay = true
     Task {
       defer { requestingDisplay = false }
-      guard active && !keepDisplay && !displayHeld else { return }
-      if automaticRequest && (!sleepOnClose || !verified || lidClosed() != true || !DisplaySleep.builtInOnly()) {
-        return
-      }
+      guard active, sleepOnClose, verified, !displayHeld, lidClosed() == true,
+        DisplaySleep.builtInOnly()
+      else { return }
       let ok = await DisplaySleep.request()
       if !ok { info = "Couldn’t turn off the screen. Lock your Mac before leaving it unattended." }
     }
@@ -115,6 +100,7 @@ import ServiceManagement
       refreshVisibility()
     }
   }
+  var needsPower: Bool { power.low(cutoff) }
   var title: String {
     if !active { return "Awake" }
     if !closedMode { return "Keep the lid open" }
@@ -128,6 +114,7 @@ import ServiceManagement
       guard session.origin == .plugged else { return end }
       return session.end == nil ? "While plugged in" : end + " or until unplugged"
     }
+    if needsPower { return "Plug in to start a session" }
     return power.ac ? "Connected to power" : power.percent.map { "Battery · \($0)%" } ?? "Ready"
   }
   init() {
@@ -141,16 +128,12 @@ import ServiceManagement
       prefs.set(keepDisplay, forKey: "keepDisplay")
       prefs.removeObject(forKey: "lidAction")
     }
-    dimOnClose = prefs.bool(forKey: "dimOnClose")
     automatic = prefs.bool(forKey: "auto")
     cutoff = min(90, max(5, prefs.integer(forKey: "limit")))
     hide = prefs.bool(forKey: "hide")
   }
   func launch() {
     login = SMAppService.mainApp.status == .enabled
-    dimmer.warning = { [weak self] message in
-      self?.info = message
-    }
     wasClosed = lidClosed() ?? false
     timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
       MainActor.assumeIsolated { self?.tick() }
@@ -197,7 +180,7 @@ import ServiceManagement
       enabled: sleepOnClose, justClosed: justClosed, lidMode: closedMode, verified: verified,
       eligible: DisplaySleep.builtInOnly())
     {
-      sleepDisplay(automaticRequest: true)
+      sleepDisplayOnLidClose()
     }
     guard closedMode else { return }
     if request != nil && now.timeIntervalSince(sentAt) > 9 {
@@ -210,10 +193,7 @@ import ServiceManagement
     guard !active else { return }
     info = ""
     power = readPower()
-    guard !power.low(cutoff) else {
-      fail("Plug in your Mac to start a session.")
-      return
-    }
+    guard !needsPower else { return }
     if closedMode
       && !NSRunningApplication.runningApplications(withBundleIdentifier: "com.if.Amphetamine")
         .isEmpty
@@ -349,11 +329,7 @@ extension AwakeModel {
     case .display(let enabled):
       keepDisplay = enabled
       action = "display"
-      if active && displayHeld != enabled { error = info }
-    case .dim(let enabled):
-      dimOnClose = enabled
-      action = "dim"
-
+      if displayHeld != wantsDisplay { error = info }
     case .stop:
       if active {
         stop()
@@ -366,7 +342,7 @@ extension AwakeModel {
         error = "Turn on “Run Mac with lid closed” in Awake first."
       } else if !active {
         start(requested: d)
-        if active { action = "started" } else { error = info }
+        if active { action = "started" } else { error = needsPower ? "Plug in to start a session." : info }
       } else if args.first == "start" {
         error = "A session is running. Use awake ensure <duration> to extend it."
       } else if session?.origin == .plugged {
@@ -392,7 +368,7 @@ extension AwakeModel {
       "sleepDisabled": disabled as Any,
       "lidAction": sleepOnClose ? "sleepDisplay" : "nothing", "lockOnClose": false,
       "displaySleepOnClose": sleepOnClose,
-      "keepDisplayAwake": keepDisplay, "displayAssertion": displayHeld, "dimOnClose": dimOnClose,
+      "keepDisplayAwake": keepDisplay, "displayAssertion": displayHeld, "dimOnClose": false,
     ]
     if let session {
       result["endsAt"] = session.end.map { ISO8601DateFormatter().string(from: $0) } as Any

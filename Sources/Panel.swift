@@ -44,7 +44,7 @@ struct Panel: View {
           .buttonBorderShape(.capsule)
           .tint(model.active ? .red : .accentColor)
           .controlSize(.regular)
-          .disabled(!model.active && model.closedMode && !model.helperReady)
+          .disabled(!model.active && (model.needsPower || (model.closedMode && !model.helperReady)))
       }.padding(.top, 11).padding(.bottom, 8)
       Divider()
       DurationSegments(selection: $model.selectedDuration).controlSize(.large).frame(height: 32)
@@ -53,26 +53,16 @@ struct Panel: View {
         setting("Run Mac with lid closed", "laptopcomputer", $model.closedMode).disabled(
           model.active
         ).onChange(of: model.closedMode) { _, on in if on { model.probe() } }
-        setting("Keep screen on", "display", $model.keepDisplay)
-          .disabled(model.requestingDisplay)
-          .help("During a session, switching this off puts all displays to sleep. macOS decides when to lock.")
-        Text(model.keepDisplay
-          ? "Your Mac may stay unlocked."
-          : "macOS controls when the screen locks.")
-          .font(.callout).foregroundStyle(.secondary)
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .fixedSize(horizontal: false, vertical: true)
         if model.closedMode {
-          if model.keepDisplay {
-            setting("Dim to 0% on lid close", "sun.min", $model.dimOnClose)
-            if model.dimOnClose {
-              Text(
-                "Experimental. If the screen stays dark when you reopen the lid, use the brightness keys."
-              )
-              .font(.callout).foregroundStyle(.secondary).fixedSize(
-                horizontal: false, vertical: true)
-            }
-          }
+          setting("Keep screen on", "display", $model.keepDisplay)
+            .disabled(model.requestingDisplay)
+            .help("Only applies when the lid is closed. macOS controls when the screen locks.")
+          Text(model.keepDisplay
+            ? "With the lid closed, your Mac may stay unlocked."
+            : "Closing the lid turns off the built-in screen.")
+            .font(.callout).foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
           if !model.helperReady && !model.active {
             HStack(alignment: .firstTextBaseline) {
               Text("Awake needs its helper to run with the lid closed.").foregroundStyle(
