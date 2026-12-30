@@ -50,3 +50,7 @@ Installed 0.1.9 via the paired installer and restored the indefinite session thr
 ## 0.1.10 · Direct menu interaction
 
 Removed the cross-window animation after observing the sun obscure the title and leave an empty menu bar slot. A bundled isolated test performed 20 AppKit button actions from a hidden launch. Each action immediately matched panel visibility, selection and outside-monitor lifetime, with full opacity and a stable 308-point width. This tests button actions rather than physical pointer tracking.
+
+## 0.1.11 · Native popover and Liquid Glass
+
+Restored the 0.1.6 popover and retained background CLI launching without the hidden flag. The 152 simulated checks and XPC test passed. Verified the installed package version, signature and inactive session. The live picker selected 12h and returned to Indefinitely. Reopening the popover confirmed that choice without starting a session.

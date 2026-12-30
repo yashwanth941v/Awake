@@ -4,7 +4,7 @@ Keep local agents running on a MacBook while the screen is dark. Pick ∞, 30m, 
 
 ![Awake settings preview](Panel.png)
 
-**0.1.10 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
+**0.1.11 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
 
 ## Agent commands
 
@@ -68,4 +68,4 @@ See [Verification](VERIFICATION.md). For distribution, review the private lock A
 
 ## Menu behavior
 
-The native sun stays in the menu bar. Press it to open or close the borderless panel immediately. Escape or an outside click dismisses it. The menu has no animation dependency.
+Awake uses the compact native popover from 0.1.6. On macOS 26 and later the selected duration uses SwiftUI Liquid Glass. Older systems use a static material fallback. Reduce Motion disables the sliding selection. The CLI launches in the background without hiding the app.

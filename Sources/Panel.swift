@@ -22,6 +22,17 @@ private struct MenuAction: ButtonStyle {
 struct Panel: View {
   @Bindable var model: AwakeModel
   @State private var history = false
+  @Namespace private var durationSelection
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  @ViewBuilder private var selectedDuration: some View {
+    if #available(macOS 26, *) {
+      Capsule().fill(.clear)
+        .glassEffect(.regular.interactive(), in: Capsule())
+    } else {
+      Capsule().fill(Color.primary.opacity(0.12))
+    }
+  }
   private func setting(_ text: String, _ symbol: String?, _ binding: Binding<Bool>) -> some View {
     HStack(spacing: 9) {
       if let symbol { Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 19) }
@@ -33,10 +44,6 @@ struct Panel: View {
   var body: some View {
     VStack(spacing: 0) {
       HStack(spacing: 8) {
-        Image(systemName: model.active ? "sun.max.fill" : "sun.horizon")
-          .resizable().scaledToFit().frame(width: 21, height: 21)
-          .foregroundStyle(model.active ? Color.orange : Color.secondary)
-          .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: 3) {
           Text(model.title).font(.body.weight(.semibold))
           Text(model.subtitle).font(.callout).foregroundStyle(.secondary)
@@ -44,10 +51,7 @@ struct Panel: View {
         Spacer()
         Button(model.active ? "Stop" : "Start") {
           if model.active { model.stop() } else { model.start() }
-        }.buttonStyle(.borderedProminent)
-          .buttonBorderShape(.capsule)
-          .tint(model.active ? .red : .accentColor)
-          .controlSize(.regular)
+        }.buttonStyle(.bordered)
           .disabled(!model.active && model.closedMode && !model.helperReady)
       }.padding(.top, 11).padding(.bottom, 8)
       Divider()
@@ -55,7 +59,9 @@ struct Panel: View {
         HStack(spacing: 3) {
           ForEach(DurationChoice.allCases, id: \.rawValue) { choice in
             Button {
-              model.duration = choice
+              withAnimation(reduceMotion ? nil : .snappy(duration: 0.2, extraBounce: 0)) {
+                model.duration = choice
+              }
             } label: {
               Group {
                 if choice == .forever {
@@ -65,17 +71,20 @@ struct Panel: View {
                 }
               }
               .font(.system(size: 12, weight: .medium))
-              .frame(maxWidth: .infinity, minHeight: 21)
-              .background(
-                model.duration == choice ? Color.primary.opacity(0.12) : .clear, in: Capsule()
-              )
+              .frame(maxWidth: .infinity, minHeight: 23)
+              .background {
+                if model.duration == choice {
+                  selectedDuration.matchedGeometryEffect(id: "selected", in: durationSelection)
+                    .allowsHitTesting(false)
+                }
+              }
               .contentShape(Rectangle())
             }.buttonStyle(.plain)
               .accessibilityLabel(choice.title)
               .accessibilityAddTraits(choice == model.duration ? .isSelected : [])
               .help(choice.title)
           }
-        }.padding(3).background(.quaternary.opacity(0.6), in: Capsule())
+        }.padding(3).background(Color.primary.opacity(0.085), in: Capsule())
           .padding(.top, 8)
       }
       VStack(spacing: 6) {
