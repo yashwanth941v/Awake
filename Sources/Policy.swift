@@ -24,11 +24,16 @@ struct Power: Equatable {
 
 struct Session {
   enum Origin { case manual, plugged }
+  let duration: DurationChoice
   let origin: Origin
   let end: Date?
   init(_ duration: DurationChoice, origin: Origin, now: Date) {
+    self.duration = duration
     self.origin = origin
     end = duration == .forever ? nil : now.addingTimeInterval(Double(duration.rawValue * 60))
+  }
+  func retimed(to choice: DurationChoice, now: Date) -> Session {
+    Session(choice, origin: origin, now: now)
   }
   func stopReason(_ power: Power, limit: Int, now: Date) -> String? {
     if let end, now >= end { return "Timer finished" }

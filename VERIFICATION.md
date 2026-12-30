@@ -58,3 +58,7 @@ Restored the 0.1.6 popover and retained background CLI launching without the hid
 ## 0.1.12 · Settings and menu bar
 
 An isolated native popover expanded from 232 to 369 points and returned to 232 points, with intermediate heights recorded in both directions. The top edge stayed within one point. The outside mouse monitor was removed after dismissal. Both coffee-cup symbols rendered at menu bar size. The 152 checks and XPC test passed.
+
+## 0.1.14 · Duration and laptop symbols
+
+257 simulated checks and XPC recovery passed. Rendered the two custom symbols at 22 × 16 points in light and dark previews. Dragging the native segmented picker from infinity to 4h worked in a standalone control test. The installed idle popover exposed all seven choices. An isolated active model with power polling disabled accepted every preset and stayed active. Continuous helper protection while retiming a live session remains unverified.

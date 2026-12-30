@@ -12,6 +12,17 @@ import Foundation
     let now = Date()
     for d in DurationChoice.allCases {
       let s = Session(d, origin: .manual, now: now)
+      let changedAt = now.addingTimeInterval(12)
+      for preset in DurationChoice.allCases {
+        let changed = s.retimed(to: preset, now: changedAt)
+        expect(changed.duration == preset && changed.origin == .manual)
+        expect(
+          changed.end
+            == (preset == .forever
+              ? nil : changedAt.addingTimeInterval(Double(preset.rawValue * 60))))
+      }
+      let plugged = Session(.forever, origin: .plugged, now: now).retimed(to: d, now: changedAt)
+      expect(plugged.stopReason(battery, limit: 20, now: changedAt) == "Power disconnected")
       expect(s.stopReason(battery, limit: 20, now: now) == nil)
       expect(s.stopReason(low, limit: 20, now: now) != nil)
       if let end = s.end {

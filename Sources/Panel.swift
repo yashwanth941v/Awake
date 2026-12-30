@@ -39,15 +39,20 @@ private struct DisclosureLayout: Layout {
 struct Panel: View {
   @Bindable var model: AwakeModel
   @State private var history = false
-  @Namespace private var durationSelection
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-  @ViewBuilder private var selectedDuration: some View {
+  @ViewBuilder private var durations: some View {
+    let picker = Picker("Session duration", selection: $model.selectedDuration) {
+      ForEach(DurationChoice.allCases, id: \.self) { choice in
+        Text(choice == .forever ? "∞" : choice.title)
+          .accessibilityLabel(choice.title)
+          .tag(choice)
+      }
+    }.pickerStyle(.segmented).labelsHidden().controlSize(.small)
     if #available(macOS 26, *) {
-      Capsule().fill(.clear)
-        .glassEffect(.regular.interactive(), in: Capsule())
+      picker.glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 7))
     } else {
-      Capsule().fill(Color.primary.opacity(0.12))
+      picker
     }
   }
   private func setting(_ text: String, _ symbol: String?, _ binding: Binding<Bool>) -> some View {
@@ -72,38 +77,7 @@ struct Panel: View {
           .disabled(!model.active && model.closedMode && !model.helperReady)
       }.padding(.top, 11).padding(.bottom, 8)
       Divider()
-      if !model.active {
-        HStack(spacing: 3) {
-          ForEach(DurationChoice.allCases, id: \.rawValue) { choice in
-            Button {
-              withAnimation(reduceMotion ? nil : .snappy(duration: 0.2, extraBounce: 0)) {
-                model.duration = choice
-              }
-            } label: {
-              Group {
-                if choice == .forever {
-                  Image(systemName: "infinity")
-                } else {
-                  Text(choice.title).monospacedDigit()
-                }
-              }
-              .font(.system(size: 12, weight: .medium))
-              .frame(maxWidth: .infinity, minHeight: 23)
-              .background {
-                if model.duration == choice {
-                  selectedDuration.matchedGeometryEffect(id: "selected", in: durationSelection)
-                    .allowsHitTesting(false)
-                }
-              }
-              .contentShape(Rectangle())
-            }.buttonStyle(.plain)
-              .accessibilityLabel(choice.title)
-              .accessibilityAddTraits(choice == model.duration ? .isSelected : [])
-              .help(choice.title)
-          }
-        }.padding(3).background(Color.primary.opacity(0.085), in: Capsule())
-          .padding(.top, 8)
-      }
+      durations.padding(.top, 8)
       VStack(spacing: 6) {
         setting("Stay awake with lid closed", "laptopcomputer", $model.closedMode).disabled(
           model.active

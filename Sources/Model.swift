@@ -91,6 +91,17 @@ import ServiceManagement
   var duration: DurationChoice = .forever {
     didSet { prefs.set(duration.rawValue, forKey: "duration") }
   }
+  var selectedDuration: DurationChoice {
+    get { session?.duration ?? duration }
+    set {
+      guard newValue != selectedDuration else { return }
+      duration = newValue
+      guard let running = session else { return }
+      session = running.retimed(to: newValue, now: Date())
+      record("Duration changed · " + subtitle)
+      tick(force: true)
+    }
+  }
   var closedMode = true { didSet { prefs.set(closedMode, forKey: "lid") } }
   var automatic = false {
     didSet {
@@ -125,7 +136,8 @@ import ServiceManagement
       let end =
         session.end.map { "Until " + $0.formatted(date: .omitted, time: .shortened) }
         ?? "Indefinitely"
-      return session.origin == .plugged ? "While plugged in" : end
+      guard session.origin == .plugged else { return end }
+      return session.end == nil ? "While plugged in" : end + " or unplug"
     }
     return power.ac ? "Connected to power" : power.percent.map { "Battery · \($0)%" } ?? "Ready"
   }
