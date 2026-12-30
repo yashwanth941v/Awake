@@ -24,6 +24,10 @@ struct Panel: View {
   @Bindable var model: AwakeModel
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+  private var disclosureAnimation: Animation? {
+    reduceMotion ? nil : .smooth(duration: 0.34)
+  }
+
   private func disclosure<Content: View>(
     _ expanded: Bool, @ViewBuilder content: () -> Content
   ) -> some View {
@@ -31,7 +35,7 @@ struct Panel: View {
       .clipped()
       .allowsHitTesting(expanded)
       .accessibilityHidden(!expanded)
-      .animation(reduceMotion ? nil : .smooth(duration: 0.34), value: expanded)
+      .animation(disclosureAnimation, value: expanded)
   }
 
   private func setting(
@@ -141,7 +145,22 @@ struct Panel: View {
         Button {
           model.showDetails.toggle()
         } label: {
-          Label("Settings", systemImage: model.showDetails ? "chevron.up" : "gearshape")
+          HStack(spacing: 5) {
+            ZStack {
+              Image(systemName: "gearshape")
+                .background { Image(systemName: "gearshape.fill").opacity(0.3) }
+                .scaleEffect(model.showDetails ? 0.65 : 1)
+                .opacity(model.showDetails ? 0 : 1)
+              Image(systemName: "chevron.up")
+                .scaleEffect(model.showDetails ? 1 : 0.65)
+                .opacity(model.showDetails ? 1 : 0)
+            }
+            .foregroundStyle(.secondary)
+            .frame(width: 16, height: 16)
+            .accessibilityHidden(true)
+            .animation(disclosureAnimation, value: model.showDetails)
+            Text("Settings")
+          }.contentShape(Rectangle())
         }
         Spacer()
         Button("Quit Awake") { NSApp.terminate(nil) }.keyboardShortcut("q")
