@@ -1,38 +1,48 @@
 import ServiceManagement
 import SwiftUI
 
+private struct MenuAction: ButtonStyle {
+  @State private var hovered = false
+  @Environment(\.isEnabled) private var enabled
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .foregroundStyle(enabled && hovered ? Color.white : Color.primary)
+      .opacity(enabled ? 1 : 0.45)
+      .background {
+        if enabled && hovered {
+          RoundedRectangle(cornerRadius: 6)
+            .fill(Color(nsColor: .selectedContentBackgroundColor))
+            .brightness(configuration.isPressed ? -0.1 : 0)
+            .padding(.horizontal, -7)
+        }
+      }.onHover { hovered = $0 }
+  }
+}
+
 struct Panel: View {
   @Bindable var model: AwakeModel
   @State private var history = false
-  private var accent: Color { Color(red: 0.98, green: 0.60, blue: 0.12) }
   private func setting(_ text: String, _ symbol: String?, _ binding: Binding<Bool>) -> some View {
     HStack(spacing: 9) {
       if let symbol { Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 19) }
       Text(text)
       Spacer(minLength: 2)
-      Toggle(text, isOn: binding).labelsHidden().accessibilityLabel(text)
-    }
+      Toggle(text, isOn: binding).controlSize(.mini).labelsHidden().accessibilityLabel(text)
+    }.frame(minHeight: 20)
   }
   var body: some View {
     VStack(spacing: 0) {
-      HStack(spacing: 11) {
-        Image(systemName: model.active ? "sun.max.fill" : "sun.horizon.fill")
-          .font(.system(size: 24, weight: .medium))
-          .foregroundStyle(accent)
-          .frame(width: 38, height: 38)
-          .background(accent.opacity(0.13), in: Circle())
-        VStack(alignment: .leading, spacing: 2) {
-          Text(model.title).font(.system(size: 15, weight: .semibold))
+      HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 3) {
+          Text(model.title).font(.body.weight(.semibold))
           Text(model.subtitle).font(.callout).foregroundStyle(.secondary)
         }
         Spacer()
         Button(model.active ? "Stop" : "Start") {
           if model.active { model.stop() } else { model.start() }
-        }.buttonStyle(.borderedProminent)
-          .tint(model.active ? .red : .accentColor)
-          .controlSize(.large)
+        }.buttonStyle(.bordered)
           .disabled(!model.active && model.closedMode && !model.helperReady)
-      }.padding(15)
+      }.padding(.top, 11).padding(.bottom, 8)
       Divider()
       if !model.active {
         HStack(spacing: 3) {
@@ -48,7 +58,7 @@ struct Panel: View {
                 }
               }
               .font(.system(size: 12, weight: .medium))
-              .frame(maxWidth: .infinity, minHeight: 26)
+              .frame(maxWidth: .infinity, minHeight: 21)
               .background(
                 model.duration == choice ? Color.primary.opacity(0.12) : .clear, in: Capsule()
               )
@@ -59,15 +69,15 @@ struct Panel: View {
               .help(choice.title)
           }
         }.padding(3).background(.quaternary.opacity(0.6), in: Capsule())
-          .padding(.horizontal, 14).padding(.top, 12)
+          .padding(.top, 8)
       }
-      VStack(spacing: 12) {
-        setting("Keep running with lid closed", "laptopcomputer", $model.closedMode).disabled(
+      VStack(spacing: 6) {
+        setting("Stay awake with lid closed", "laptopcomputer", $model.closedMode).disabled(
           model.active
         ).onChange(of: model.closedMode) { _, on in if on { model.probe() } }
         setting("Keep display awake", "display", $model.keepDisplay)
         if model.keepDisplay {
-          Text("Prevents idle display sleep. Your Mac may stay unlocked while unattended.")
+          Text("Your Mac may stay unlocked.")
             .font(.callout).foregroundStyle(.secondary).frame(
               maxWidth: .infinity, alignment: .leading
             ).fixedSize(horizontal: false, vertical: true)
@@ -83,9 +93,11 @@ struct Panel: View {
                 }
               }.labelsHidden().fixedSize()
             }
-            Text(model.lidAction.detail)
-              .font(.callout).foregroundStyle(.secondary).fixedSize(
-                horizontal: false, vertical: true)
+            if model.lidAction != .nothing {
+              Text(model.lidAction.detail)
+                .font(.callout).foregroundStyle(.secondary).fixedSize(
+                  horizontal: false, vertical: true)
+            }
           }
           if model.keepDisplay && model.lidAction == .nothing {
             setting("Dim to zero on lid close", "sun.min", $model.dimOnClose)
@@ -110,8 +122,9 @@ struct Panel: View {
           Button {
             model.sleepDisplay()
           } label: {
-            Label("Sleep Display Now", systemImage: "display").frame(maxWidth: .infinity)
-          }.controlSize(.large).disabled(!model.canSleepDisplay)
+            Text("Sleep Display Now").frame(maxWidth: .infinity, minHeight: 23, alignment: .leading)
+              .contentShape(Rectangle())
+          }.buttonStyle(MenuAction()).disabled(!model.canSleepDisplay)
             .help("Sleep all displays. macOS may also lock your screen.")
             .accessibilityHint("Affects all displays. macOS may also lock your screen.")
         }
@@ -119,10 +132,10 @@ struct Panel: View {
           Text(model.info.isEmpty ? model.lockWarning : model.info)
             .font(.callout).foregroundStyle(.orange).frame(maxWidth: .infinity, alignment: .leading)
         }
-      }.padding(16)
+      }.padding(.vertical, 8)
       Divider()
       if model.showDetails {
-        VStack(spacing: 11) {
+        VStack(spacing: 6) {
           setting(
             "Launch at login", nil, Binding(get: { model.login }, set: { model.setLogin($0) }))
           setting("Start when plugged in", nil, $model.automatic)
@@ -147,7 +160,7 @@ struct Panel: View {
           }
           Button("Login Items & Extensions…") { SMAppService.openSystemSettingsLoginItems() }
             .buttonStyle(.link).frame(maxWidth: .infinity, alignment: .leading)
-        }.padding(16)
+        }.padding(.vertical, 8)
         Divider()
       }
       if history {
@@ -157,7 +170,7 @@ struct Panel: View {
             Text(entry)
           }
         }.font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-          .padding(14)
+          .padding(.vertical, 8)
         Divider()
       }
       HStack(spacing: 12) {
@@ -176,9 +189,8 @@ struct Panel: View {
         }
         .help("Recent activity").accessibilityLabel("Recent activity")
         Button("Quit Awake") { NSApp.terminate(nil) }.keyboardShortcut("q")
-      }.buttonStyle(.plain).foregroundStyle(.secondary).padding(.horizontal, 16).padding(
-        .vertical, 10)
+      }.buttonStyle(.plain).padding(.vertical, 6)
     }.toggleStyle(.switch).controlSize(.small).font(.body)
-      .frame(width: 336).fixedSize(horizontal: false, vertical: true)
+      .padding(.horizontal, 14).frame(width: 308).fixedSize(horizontal: false, vertical: true)
   }
 }

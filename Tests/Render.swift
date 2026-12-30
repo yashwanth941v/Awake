@@ -7,10 +7,10 @@ import SwiftUI
     let m = AwakeModel()
     m.helperReady = true
     m.power = Power(ac: true, percent: 82)
-    m.showDetails = true
+    m.showDetails = CommandLine.arguments.contains("--settings")
     #if PREVIEW
       m.keepDisplay = true
-      m.previewActive()
+      if !CommandLine.arguments.contains("--idle") { m.previewActive() }
     #endif
     let panel = Panel(model: m).background(Color(nsColor: .windowBackgroundColor))
     let host = NSHostingView(rootView: panel)

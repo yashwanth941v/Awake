@@ -15,7 +15,7 @@ import SwiftUI
   }
   func applicationDidFinishLaunching(_ notification: Notification) {
     popover.behavior = .transient
-    popover.contentSize = NSSize(width: 336, height: 240)
+    popover.contentSize = NSSize(width: 308, height: 240)
     popover.delegate = self
     let host = NSHostingController(rootView: Panel(model: model))
     host.sizingOptions = [.preferredContentSize]
