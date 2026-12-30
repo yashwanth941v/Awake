@@ -149,11 +149,11 @@ final class Listener: NSObject, NSXPCListenerDelegate {
       service.delegate = delegate
       let timer = DispatchSource.makeTimerSource(queue: c.queue)
       timer.schedule(deadline: .now(), repeating: 2)
-      timer.setEventHandler { c.watchdog() }
+      timer.setEventHandler { @Sendable in c.watchdog() }
       timer.resume()
       signal(SIGTERM, SIG_IGN)
       let shutdown = DispatchSource.makeSignalSource(signal: SIGTERM, queue: c.queue)
-      shutdown.setEventHandler {
+      shutdown.setEventHandler { @Sendable in
         _ = c.restore()
         exit(0)
       }

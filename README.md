@@ -4,7 +4,7 @@ Keep local agents running on a MacBook while the screen is dark. Pick ∞, 30m, 
 
 ![Awake settings preview](Panel.png)
 
-**0.1.2 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. Installation, real closed-lid operation, automatic locking and recovery still need supervised testing. This is not a public binary release.
+**0.1.3 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. Installation, real closed-lid operation, automatic locking and recovery still need supervised testing. This is not a public binary release.
 
 ## Agent commands
 

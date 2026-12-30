@@ -272,10 +272,11 @@ import ServiceManagement
   }
   func probe() {
     let c = connection()
+    let token = linkID
     let service =
-      c.remoteObjectProxyWithErrorHandler { [weak self, weak c] _ in
+      c.remoteObjectProxyWithErrorHandler { @Sendable [weak self] _ in
         Task { @MainActor in
-          guard let self, let c, self.link === c else { return }
+          guard let self, let c = self.link, self.linkID == token else { return }
           self.helperReady = false
           if !self.active {
             self.link = nil
@@ -283,9 +284,10 @@ import ServiceManagement
           }
         }
       } as? GuardAPI
-    service?.check { [weak self, weak c] status in
+    service?.check { @Sendable [weak self] status in
       Task { @MainActor in
-        guard let self, let c, self.link === c else { return }
+        guard let self, let c = self.link, self.linkID == token else { return }
+        _ = c
         self.helperReady = status == "Ready"
         if !self.helperReady { self.info = status }
       }
@@ -297,7 +299,7 @@ import ServiceManagement
     request = id
     sentAt = Date()
     let service =
-      connection().remoteObjectProxyWithErrorHandler { [weak self] _ in
+      connection().remoteObjectProxyWithErrorHandler { @Sendable [weak self] _ in
         Task { @MainActor in
           guard let self, self.request == id else { return }
           self.helperReady = false
@@ -305,7 +307,7 @@ import ServiceManagement
         }
       } as? GuardAPI
     let seconds = min(35, session.end?.timeIntervalSinceNow ?? 35)
-    service?.hold(seconds, floor: cutoff) { [weak self] result in
+    service?.hold(seconds, floor: cutoff) { @Sendable [weak self] result in
       Task { @MainActor in
         guard let self, self.request == id else { return }
         self.request = nil
