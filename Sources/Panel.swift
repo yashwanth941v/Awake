@@ -38,11 +38,16 @@ struct Panel: View {
           Text(model.subtitle).font(.callout).foregroundStyle(.secondary)
         }
         Spacer()
-        Button(model.active ? "Stop" : "Start") {
+        let poweredStart = !model.active && model.power.ac
+        let green = Color(.sRGB, red: 0, green: 0.63, blue: 0.40)
+        Button {
           if model.active { model.stop() } else { model.start() }
+        } label: {
+          Text(model.active ? "Stop" : "Start")
+            .foregroundColor(poweredStart ? .white : nil)
         }.buttonStyle(.borderedProminent)
           .buttonBorderShape(.capsule)
-          .tint(model.active ? .red : (model.power.ac ? .green : .accentColor))
+          .tint(model.active ? .red : (poweredStart ? green : .accentColor))
           .controlSize(.regular)
           .disabled(!model.active && (model.needsPower || (model.closedMode && !model.helperReady)))
       }.padding(.top, 11).padding(.bottom, 8)
@@ -56,9 +61,9 @@ struct Panel: View {
         if model.closedMode {
           setting("Keep screen on", "display", $model.keepDisplay)
             .disabled(model.requestingDisplay)
-            .help("Only applies when the lid is closed. macOS controls when the screen locks.")
+            .help("Raise brightness manually after reopening. macOS controls screen locking.")
           Text(model.keepDisplay
-            ? "Closing the lid dims the screen to 0%. Raise brightness manually when you reopen it. Your Mac may stay unlocked."
+            ? "Dims to 0% on close. May stay unlocked."
             : "Closing the lid turns off the built-in screen.")
             .font(.callout).foregroundStyle(.secondary)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -131,6 +136,7 @@ private struct DurationSegments: NSViewRepresentable {
   private static let choices = DurationChoice.allCases
 
   @MainActor final class Coordinator: NSObject {
+    var lastSelection: DurationChoice?
     var binding: Binding<DurationChoice>
     init(_ binding: Binding<DurationChoice>) { self.binding = binding }
     @objc func changed(_ sender: NSSegmentedControl) {
@@ -149,13 +155,6 @@ private struct DurationSegments: NSViewRepresentable {
       action: #selector(Coordinator.changed(_:)))
     control.controlSize = .large
     control.font = .systemFont(ofSize: 13, weight: .medium)
-    if let infinity = NSImage(
-      systemSymbolName: "infinity", accessibilityDescription: "Indefinitely")?
-      .withSymbolConfiguration(.init(pointSize: 12, weight: .medium))
-    {
-      control.setLabel("", forSegment: 0)
-      control.setImage(infinity, forSegment: 0)
-    }
     control.segmentDistribution = .fillEqually
     control.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     control.setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -175,10 +174,43 @@ private struct DurationSegments: NSViewRepresentable {
     return control
   }
 
+  private func labelImage(_ choice: DurationChoice, selected: Bool) -> NSImage {
+    let alpha: CGFloat = selected ? 1 : 0.74
+    let title = choice.title
+    let image = NSImage(size: NSSize(width: 32, height: 18), flipped: false) { rect in
+      let color = NSColor.labelColor.withAlphaComponent(NSColor.labelColor.alphaComponent * alpha)
+      if choice == .forever, let symbol = NSImage(systemSymbolName: "infinity", accessibilityDescription: nil)?
+        .withSymbolConfiguration(.init(pointSize: 12, weight: .medium)) {
+        let size = symbol.size
+        symbol.draw(at: NSPoint(x: round(rect.midX - size.width / 2), y: round(rect.midY - size.height / 2)),
+          from: .zero, operation: .sourceOver, fraction: 1)
+        color.setFill()
+        rect.fill(using: .sourceIn)
+      } else {
+        let text = NSAttributedString(string: title, attributes: [
+          .font: NSFont.systemFont(ofSize: 13, weight: .medium), .foregroundColor: color])
+        let size = text.size()
+        text.draw(at: NSPoint(x: round(rect.midX - size.width / 2), y: round(rect.midY - size.height / 2)))
+      }
+      return true
+    }
+    image.cacheMode = .never
+    return image
+  }
+
   func updateNSView(_ control: NSSegmentedControl, context: Context) {
     context.coordinator.binding = $selection
     if let index = Self.choices.firstIndex(of: selection), control.selectedSegment != index {
       control.selectedSegment = index
+    }
+    if context.coordinator.lastSelection != selection {
+      context.coordinator.lastSelection = selection
+      for (i, choice) in Self.choices.enumerated() {
+        let image = labelImage(choice, selected: choice == selection)
+        image.accessibilityDescription = control.toolTip(forSegment: i)
+        control.setLabel("", forSegment: i)
+        control.setImage(image, forSegment: i)
+      }
     }
   }
 }
