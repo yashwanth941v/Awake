@@ -38,7 +38,6 @@ private struct DisclosureLayout: Layout {
 
 struct Panel: View {
   @Bindable var model: AwakeModel
-  @State private var history = false
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private func setting(_ text: String, _ symbol: String?, _ binding: Binding<Bool>) -> some View {
@@ -164,33 +163,15 @@ struct Panel: View {
         .allowsHitTesting(model.showDetails)
         .accessibilityHidden(!model.showDetails)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.21), value: model.showDetails)
-      if history {
-        VStack(alignment: .leading, spacing: 6) {
-          if model.history.isEmpty { Text("No sessions yet") }
-          ForEach(Array(model.history.prefix(4).enumerated()), id: \.offset) { _, entry in
-            Text(entry)
-          }
-        }.font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-          .padding(.vertical, 8)
-        Divider()
-      }
       HStack(spacing: 19) {
         Button {
           model.showDetails.toggle()
-          history = false
         } label: {
           Label("Settings", systemImage: model.showDetails ? "chevron.up" : "gearshape")
         }
         Spacer()
-        Button {
-          history.toggle()
-          model.showDetails = false
-        } label: {
-          Image(systemName: "clock.arrow.circlepath").frame(width: 24, height: 22)
-        }
-        .help("Recent activity").accessibilityLabel("Recent activity")
         Button("Quit Awake") { NSApp.terminate(nil) }.keyboardShortcut("q")
-      }.buttonStyle(.plain).padding(.vertical, 6)
+      }.buttonStyle(.plain).frame(minHeight: 22).padding(.vertical, 6)
     }.toggleStyle(.switch).controlSize(.small).font(.body)
       .padding(.horizontal, 14).frame(width: 308).fixedSize(horizontal: false, vertical: true)
   }

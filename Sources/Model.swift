@@ -70,7 +70,6 @@ import ServiceManagement
         return
       }
       let ok = await DisplaySleep.request()
-      record(ok ? "Display sleep requested" : "Display sleep failed")
       if !ok { info = "macOS declined display sleep. Check the session status." }
     }
   }
@@ -84,7 +83,6 @@ import ServiceManagement
   var info = ""
   var lockWarning = ""
   var power = Power(ac: false, percent: nil)
-  var history = [String]()
   var showDetails = false
   var login = false
   var manualReveal = false
@@ -98,7 +96,6 @@ import ServiceManagement
       duration = newValue
       guard let running = session else { return }
       session = running.retimed(to: newValue, now: Date())
-      record("Duration changed · " + subtitle)
       tick(force: true)
     }
   }
@@ -110,7 +107,7 @@ import ServiceManagement
         lastAC = false
         tick()
       } else if session?.origin == .plugged {
-        stop("Automatic start disabled")
+        stop()
       }
     }
   }
@@ -151,13 +148,11 @@ import ServiceManagement
     automatic = prefs.bool(forKey: "auto")
     cutoff = min(90, max(5, prefs.integer(forKey: "limit")))
     hide = prefs.bool(forKey: "hide")
-    history = prefs.stringArray(forKey: "history") ?? []
   }
   func launch() {
     login = SMAppService.mainApp.status == .enabled
     dimmer.warning = { [weak self] message in
       self?.info = message
-      self?.record(message)
     }
     wasClosed = lidClosed() ?? false
     timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
@@ -172,11 +167,6 @@ import ServiceManagement
   }
   func refreshVisibility() {
     visibility?(!shouldHideIcon)
-  }
-  func record(_ message: String) {
-    history.insert(Date().formatted(date: .abbreviated, time: .standard) + " · " + message, at: 0)
-    history = Array(history.prefix(20))
-    prefs.set(history, forKey: "history")
   }
   func setLogin(_ on: Bool) {
     do {
@@ -201,8 +191,8 @@ import ServiceManagement
     wasClosed = closed
     if automatic && plug && !active { start(.plugged) }
     guard let session else { return }
-    if let reason = session.stopReason(current, limit: cutoff, now: now) {
-      stop(reason)
+    if session.stopReason(current, limit: cutoff, now: now) != nil {
+      stop()
       return
     }
     reconcileDisplay()
@@ -228,14 +218,12 @@ import ServiceManagement
       let fn = dlsym(lib, "SACLockScreenImmediate")
     else {
       lockWarning = "Lock unavailable. Lock manually before closing."
-      record(lockWarning)
       return
     }
     defer { dlclose(lib) }
     typealias ScreenLock = @convention(c) () -> Int32
     let result = unsafeBitCast(fn, to: ScreenLock.self)()
     if result != 0 { lockWarning = "Lock request failed. Lock manually." }
-    record(result == 0 ? "Screen lock requested" : lockWarning)
   }
   func start(_ origin: Session.Origin = .manual, requested: DurationChoice? = nil) {
     guard !active else { return }
@@ -270,15 +258,13 @@ import ServiceManagement
     session = Session(
       origin == .plugged ? .forever : (requested ?? duration), origin: origin, now: Date())
     reconcileDisplay()
-    record("Started · " + subtitle)
     refreshVisibility()
     if closedMode {
       if lock && lidClosed() == true { lockScreen() }
       renew()
     }
   }
-  func stop(_ reason: String = "Stopped") {
-    let wasActive = active
+  func stop() {
     session = nil
     verified = false
     reconcileDisplay()
@@ -294,13 +280,11 @@ import ServiceManagement
     // Disconnection releases this connection's lease, even on process exit.
     link?.invalidate()
     link = nil
-    if wasActive { record(reason) }
     refreshVisibility()
   }
   private func fail(_ reason: String) {
     info = reason
-    if !active { record(reason) }
-    stop(reason)
+    stop()
   }
   private func connection() -> NSXPCConnection {
     if let link { return link }
@@ -370,7 +354,6 @@ import ServiceManagement
           return
         }
         self.confirmed = Date()
-        if !self.verified { self.record("Lid protection confirmed by macOS") }
         self.verified = true
         self.helperReady = true
       }
@@ -394,7 +377,7 @@ extension AwakeModel {
 
     case .stop:
       if active {
-        stop("Stopped via CLI")
+        stop()
         action = "stopped"
       } else {
         action = "idle"
@@ -413,7 +396,6 @@ extension AwakeModel {
         let candidate = Session(d, origin: .manual, now: Date())
         if let end = session?.end, candidate.end == nil || candidate.end! > end {
           session = candidate
-          record("Extended via CLI · " + subtitle)
           action = "extended"
         } else {
           action = "unchanged"

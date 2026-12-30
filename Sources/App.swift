@@ -103,5 +103,5 @@ import SwiftUI
     if !popover.isShown { toggle() }
     return true
   }
-  func applicationWillTerminate(_ notification: Notification) { model.stop("Quit") }
+  func applicationWillTerminate(_ notification: Notification) { model.stop() }
 }
