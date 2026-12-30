@@ -19,7 +19,14 @@ import ServiceManagement
   var visibility: ((Bool) -> Void)?
   var active: Bool { session != nil }
   var verified = false
-  var sleepOnClose = true { didSet { prefs.set(sleepOnClose, forKey: "sleepOnClose") } }
+  var lidAction: LidAction = .nothing {
+    didSet {
+      prefs.set(lidAction.rawValue, forKey: "lidAction")
+      if lidAction != .lockScreen { lockWarning = "" }
+    }
+  }
+  private var sleepOnClose: Bool { lidAction == .sleepDisplay }
+  private var lock: Bool { lidAction == .lockScreen }
   var requestingDisplay = false
   var canSleepDisplay: Bool {
     DisplayPolicy.allowed(
@@ -31,7 +38,9 @@ import ServiceManagement
     Task {
       defer { requestingDisplay = false }
       guard active && (!closedMode || verified) else { return }
-      if automaticRequest && (lidClosed() != true || !DisplaySleep.builtInOnly()) { return }
+      if automaticRequest && (!sleepOnClose || lidClosed() != true || !DisplaySleep.builtInOnly()) {
+        return
+      }
       let ok = await DisplaySleep.request()
       record(ok ? "Display sleep requested" : "Display sleep failed")
       if !ok { info = "macOS declined display sleep. Check the session status." }
@@ -55,12 +64,6 @@ import ServiceManagement
     didSet { prefs.set(duration.rawValue, forKey: "duration") }
   }
   var closedMode = true { didSet { prefs.set(closedMode, forKey: "lid") } }
-  var lock = true {
-    didSet {
-      prefs.set(lock, forKey: "lock")
-      if !lock { lockWarning = "" }
-    }
-  }
   var automatic = false {
     didSet {
       prefs.set(automatic, forKey: "auto")
@@ -99,11 +102,10 @@ import ServiceManagement
     return power.ac ? "Connected to power" : power.percent.map { "Battery · \($0)%" } ?? "Ready"
   }
   init() {
-    prefs.register(defaults: ["lid": true, "lock": true, "limit": 20, "sleepOnClose": true])
-    sleepOnClose = prefs.bool(forKey: "sleepOnClose")
+    prefs.register(defaults: ["lid": true, "limit": 20])
+    lidAction = LidAction(stored: prefs.string(forKey: "lidAction"))
     duration = DurationChoice(rawValue: prefs.integer(forKey: "duration")) ?? .half
     closedMode = prefs.bool(forKey: "lid")
-    lock = prefs.bool(forKey: "lock")
     automatic = prefs.bool(forKey: "auto")
     cutoff = min(90, max(5, prefs.integer(forKey: "limit")))
     hide = prefs.bool(forKey: "hide")
@@ -366,7 +368,8 @@ extension AwakeModel {
     var result: [String: Any] = [
       "ok": error == nil, "action": action, "active": active, "protected": protected,
       "closedMode": closedMode, "batteryCutoff": cutoff, "lidClosed": lidClosed() as Any,
-      "sleepDisabled": disabled as Any, "lockOnClose": lock, "displaySleepOnClose": sleepOnClose,
+      "sleepDisabled": disabled as Any, "lidAction": lidAction.rawValue, "lockOnClose": lock,
+      "displaySleepOnClose": sleepOnClose,
     ]
     if let session {
       result["endsAt"] = session.end.map { ISO8601DateFormatter().string(from: $0) } as Any

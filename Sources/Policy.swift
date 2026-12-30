@@ -95,3 +95,25 @@ enum ControlCommand: Equatable {
 }
 
 let controlName = "com.yashwanth.awake.control.\(getuid())"
+
+enum LidAction: String, CaseIterable {
+  case nothing, sleepDisplay, lockScreen
+
+  init(stored: String?) {
+    self = stored.flatMap(Self.init(rawValue:)) ?? .nothing
+  }
+  var title: String {
+    switch self {
+    case .nothing: "Do nothing"
+    case .sleepDisplay: "Sleep display"
+    case .lockScreen: "Lock screen"
+    }
+  }
+  var detail: String {
+    switch self {
+    case .nothing: "Awake leaves the display and lock settings alone."
+    case .sleepDisplay: "macOS may also lock your screen, depending on your password settings."
+    case .lockScreen: "Request an immediate lock, even if macOS normally waits."
+    }
+  }
+}

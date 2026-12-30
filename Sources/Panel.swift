@@ -66,9 +66,20 @@ struct Panel: View {
           model.active
         ).onChange(of: model.closedMode) { _, on in if on { model.probe() } }
         if model.closedMode {
-          setting("Sleep display on lid close", "moon", $model.sleepOnClose)
-            .help("Only when the built-in display is the only online display.")
-          setting("Lock screen on lid close", "lock", $model.lock)
+          VStack(alignment: .leading, spacing: 5) {
+            HStack {
+              Text("On lid close")
+              Spacer()
+              Picker("On lid close", selection: $model.lidAction) {
+                ForEach(LidAction.allCases, id: \.self) { action in
+                  Text(action.title).tag(action)
+                }
+              }.labelsHidden().fixedSize()
+            }
+            Text(model.lidAction.detail)
+              .font(.callout).foregroundStyle(.secondary).fixedSize(
+                horizontal: false, vertical: true)
+          }
           if !model.helperReady && !model.active {
             HStack(alignment: .firstTextBaseline) {
               Text("Closed-lid sessions need the paired Awake installer.").foregroundStyle(
@@ -84,8 +95,8 @@ struct Panel: View {
           } label: {
             Label("Sleep Display Now", systemImage: "display").frame(maxWidth: .infinity)
           }.controlSize(.large).disabled(!model.canSleepDisplay)
-            .help("Sleep all displays. The Awake session continues.")
-            .accessibilityHint("Affects all displays. The Awake session continues.")
+            .help("Sleep all displays. macOS may also lock your screen.")
+            .accessibilityHint("Affects all displays. macOS may also lock your screen.")
         }
         if !model.info.isEmpty || !model.lockWarning.isEmpty {
           Text(model.info.isEmpty ? model.lockWarning : model.info)

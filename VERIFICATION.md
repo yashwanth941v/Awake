@@ -9,7 +9,7 @@
 ## Simulated checks
 
 - Built the native application, paired helper and installer. Verified the app and helper signatures locally. Ad hoc signing does not establish a trusted publisher.
-- Read the battery and lid state, rendered a SwiftUI preview with simulated controls, and ran 91 checks using a fake power backend plus an anonymous XPC round trip and disconnect cleanup.
+- Read the battery and lid state, rendered a SwiftUI preview with simulated controls, and ran 98 checks using a fake power backend plus an anonymous XPC round trip and disconnect cleanup.
 - These simulation checks do not run a root service or modify system power.
 
 ## Next, with the owner present
