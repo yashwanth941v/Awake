@@ -47,3 +47,7 @@ build/menu-probe
 ## 0.1.8 · Borderless menu
 
 The 0.1.7 installed popover opened without a detectable Portal overlay. A matched menu probe showed the transition starting only after the native popover finished opening. A dedicated borderless panel now drives opacity and Portal progress together. The first prototype opened at zero size. Using intrinsic sizing produced the overlay on the first animation frame. In the isolated optimized test the panel expanded from 206 to 343 points and back without moving its top edge. A mid-close reversal ended fully open. The last close removed the overlay and hid the panel.
+
+## 0.1.9 · Hidden CLI launches
+
+A bundled accessory launched with open -gj remained hidden even after ordering the panel front. A timer substitution advanced progress to 1 with isVisible still false. With unhideWithoutActivation on presentation and the original display link, the same hidden-launch probe showed the panel, both overlay directions, resize and reversal. CLI launches now use -g alone. Keep the accessory in the background without explicitly hiding it.

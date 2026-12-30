@@ -114,6 +114,7 @@ private final class MenuWindow: NSPanel {
     position(host.intrinsicContentSize)
     panel.ignoresMouseEvents = false
     if !panel.isVisible { panel.alphaValue = 0 }
+    if NSApp.isHidden { NSApp.unhideWithoutActivation() }
     panel.makeKeyAndOrderFront(nil)
     host.layoutSubtreeIfNeeded()
     outside = NSEvent.addGlobalMonitorForEvents(matching: [

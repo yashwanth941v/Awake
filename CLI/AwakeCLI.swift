@@ -34,7 +34,7 @@ import Foundation
       }
       let launch = Process()
       launch.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-      launch.arguments = ["-gj", "/Applications/Awake.app"]
+      launch.arguments = ["-g", "/Applications/Awake.app"]
       do {
         try launch.run()
         launch.waitUntilExit()
