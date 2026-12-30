@@ -1,10 +1,16 @@
 # Supervised verification
 
-## Completed before installation
+## Installed checks on Apple silicon, 30 December 2026
+
+- The 0.1.2 helper timer and the app's XPC error callback hit Swift queue assertions. The installed 0.1.3 upgrade marks background callbacks Sendable. The helper remained on its first run for over three minutes during the open-lid checks.
+- The app started through the CLI. macOS reported SleepDisabled 1 and the idle assertion belonged to Awake. A 12h extension succeeded. A shorter ensure left the deadline unchanged. Stop restored SleepDisabled 0 and a subsequent 30m session confirmed protection.
+- Check the actual lid result independently. Protection readback alone does not demonstrate agent progress.
+
+## Simulated checks
 
 - Built the native application, paired helper and installer. Verified the app and helper signatures locally. Ad hoc signing does not establish a trusted publisher.
 - Read the battery and lid state, rendered a SwiftUI preview with simulated controls, and ran 91 checks using a fake power backend plus an anonymous XPC round trip and disconnect cleanup.
-- No root helper was installed, no power override was applied, and no lid test has been run with Awake.
+- These simulation checks do not run a root service or modify system power.
 
 ## Next, with the owner present
 
