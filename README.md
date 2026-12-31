@@ -44,8 +44,8 @@ Prefer to [build from source](docs/development.md)? You’ll need Xcode 27 or la
 ## Start a session
 
 <p align="center">
-  <img src="docs/session-ready.png" width="420" alt="Awake ready to start a session with no time limit">
-  <img src="docs/session-active.png" width="420" alt="Closed-lid mode on with a 20% battery cutoff">
+  <img src="docs/session-ready.png" width="48%" alt="Awake ready to start a session with no time limit">
+  <img src="docs/session-active.png" width="48%" alt="Closed-lid mode on with a 20% battery cutoff">
 </p>
 
 1. Quit other sleep utilities such as Amphetamine. Click the laptop icon in the menu bar and turn on **Run Mac with lid closed**.
