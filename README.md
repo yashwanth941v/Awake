@@ -18,7 +18,7 @@ Guide me through approvals, verify setup, and give me two example prompts.
 
 ---
 
-Keep the lid open. Your agent will set up the app and its skill, then show you how to use them. Until the first stable installer is available, setup builds Awake from source using Xcode 27 or later and an Apple Development certificate. To test a prerelease installer, include its exact version in your prompt.
+Keep the lid open. Your agent will set up the app and its skill, then show you how to use them. Setup uses the [latest stable installer](https://github.com/yashwanth941v/awake/releases/latest). You don’t need Xcode or an Apple developer account. To test a prerelease installer, include its exact version in your prompt.
 
 You’ll approve the installer in macOS. It installs the menu bar app, the `awake` command, and a [privileged helper](docs/behavior.md#privilege-boundary-and-limitations) that changes a system-wide sleep setting during closed-lid sessions.
 
@@ -27,7 +27,7 @@ You’ll approve the installer in macOS. It installs the menu bar app, the `awak
 
 Keep the lid open during installation.
 
-**From a release.** On [GitHub Releases](https://github.com/yashwanth941v/awake/releases), choose a stable release unless you’re testing a specific prerelease. Download the `.pkg`, matching `.pkg.sha256` and detached `.pkg.sig` when available. [Verify the download](docs/install.md#verify-a-package) before opening the unsigned, unnotarized installer. If no installer is published, you can build the latest source below.
+**From a release.** On [GitHub Releases](https://github.com/yashwanth941v/awake/releases), choose a stable release unless you’re testing a specific prerelease. Download the `.pkg`, matching `.pkg.sha256` and detached `.pkg.sig` when available. [Verify the download](docs/install.md#verify-a-package) before opening the unsigned, unnotarized installer.
 
 **From source.** With Xcode 27 or later and an Apple Development signing identity in Keychain, run the following in Terminal.
 
