@@ -4,23 +4,27 @@ Use the [README prompt](../README.md#install-with-your-agent) on an Apple silico
 
 ## Fast setup
 
-Use one shell call from the owner’s login session. Explain that macOS Installer will ask for approval. Give the command enough time to wait for Installer. Avoid screenshots, UI automation, repeated status checks and separate skill discovery commands. The script handles these checks.
+Tell the owner to keep the lid open and approve Awake in macOS Installer. Run the following block in one shell call as the logged-in owner, with a timeout of at least four minutes. It checks prerequisites itself. Wait for completion. On success use the verified results directly and go to **Finish briefly**. Only investigate errors or missing results.
 
-From a trusted checkout, run `bash setup.sh`. For a standalone download, use the digest from the original prompt and a private temporary folder. Never execute an unchecked download. If the digest changes, review the new README before starting again.
+This guide pins the setup script. Stop on a checksum mismatch. Never substitute a new digest from the download.
 
 ```sh
 (
   set -eu
   work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
   cd "$work"
   curl -q -fsSL --proto '=https' --connect-timeout 4 --max-time 10 --retry 1 --retry-all-errors \
-    -o setup.sh https://raw.githubusercontent.com/yashwanth941v/awake/main/setup.sh
-  echo "f5d4711fe58036fdb69a9b9a7462939c57e5635c19893bb14363b8063d6bfa7b  setup.sh" | shasum -a 256 -c -
+    -H 'Accept: application/vnd.github.raw+json' \
+    -o setup.sh 'https://api.github.com/repos/yashwanth941v/awake/contents/setup.sh?ref=main'
+  echo "5df2d356f7cbc1aadcc5654a5b78211cbd5923b455b04686f39fa8e10983b1e8  setup.sh" | shasum -a 256 -c - || exit 1
   bash setup.sh
 )
 ```
 
-The script requires Node.js 22.20+ and npm. It downloads the latest stable package, checksum and signature concurrently, checks GitHub’s release digest and the pinned Awake signing key, and verifies the attestation if `gh` is available. The owner approves the installation directly in macOS. Never ask for passwords or disable Gatekeeper.
+**If you see `AWAKE_NEEDS_NODE`**, use your native question picker (plain text if unavailable). Ask “Awake setup needs Node.js 22.20 or later with npm. How would you like to continue?” Offer “Install or update Node.js with npm and continue”, “I’ll install it myself”, and “Cancel”. Wait for the choice. With permission, use the owner's existing version manager or the [official Node.js LTS macOS installer](https://nodejs.org/en/download). Let the owner handle approvals. After installation, refresh the shell environment and rerun the verified block. If still blocked, report what’s missing.
+
+Awake itself runs without Node.js. Setup uses Node.js and npm for verification and skill installation. It downloads the latest stable package, checksum and signature concurrently, checks GitHub’s release digest and the pinned Awake signing key, and verifies the attestation if `gh` is available. The owner approves the installation directly in macOS. Never ask for passwords or disable Gatekeeper.
 
 Setup waits up to three minutes for the package receipt and running helper. It opens Awake, checks the CLI and app, installs the bundled skill using `skills@1.13.1`, and verifies the files for each global target. This can create directories for agents you haven’t installed. An existing healthy installation is reused. Setup never stops a session or upgrades an installed app.
 
@@ -34,7 +38,7 @@ Report the version, current session, cutoff and verified skill coverage from the
 - **Installer pending.** Finish the macOS prompts and rerun setup. If the saved automatic start preference is enabled, opening Awake on power may start a session. Let the owner open it.
 - **Previous installation.** Keep the lid open. Never replace an active or unreachable session. Resolve existing sleep overrides and confirm the owner wants any repair before reinstalling a complete package.
 - **Local skill changes.** Preserve custom files and links. Ask the owner before replacing anything.
-- **Missing Node.js.** Offer to help install Node.js or use the manual steps below. Report incomplete setup until the skill is verified.
+- **Missing Node.js or npm.** Follow the picker instructions above. Report incomplete setup until the skill is verified.
 
 ## Manual installation
 

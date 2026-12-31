@@ -1,11 +1,13 @@
 #!/bin/bash
-# Run from a trusted checkout or verify the README's SHA-256 before executing.
+# Run from a trusted checkout or verify the install guide's SHA-256 before executing.
 set -eu
 [[ $EUID != 0 ]] || { echo "Run as the logged-in user without sudo." >&2; exit 1; }
-command -v node >/dev/null && command -v npm >/dev/null || {
-  echo "Agent setup needs Node.js 22.20+ with npm. See docs/install.md for manual setup." >&2
-  exit 1
-}
+# Detect missing dependencies before parsing the module or downloading anything.
+if ! command -v node >/dev/null || ! command -v npm >/dev/null ||
+   ! node -e 'var v=process.versions.node.split(".");process.exit(+v[0]>22 || (+v[0]===22 && +v[1]>=20) ? 0 : 1)' 2>/dev/null; then
+  echo "AWAKE_NEEDS_NODE: Ask before installing Node.js 22.20+ with npm, then rerun setup." >&2
+  exit 69
+fi
 export DISABLE_TELEMETRY=1
 umask 077
 work=$(mktemp -d "${TMPDIR:-/tmp}/awake-setup.XXXXXXXX")
@@ -40,18 +42,44 @@ const lidOpen = () => /"AppleClamshellState" = No/.test(run('/usr/sbin/ioreg','-
 const info = key => run('/usr/bin/plutil','-extract',key,'raw', app + '/Contents/Info.plist')
 const awake = (...args) => JSON.parse(run(cli,...args))
 
+const timing = (label, since) => {
+  if (process.env.AWAKE_TIMING === '1') log(label+' '+(Date.now()-since)+'ms')
+}
+
+// Try Node's HTTP client first. Keep system curl for networks with different proxy or CA settings.
 async function download(url, file, limit) {
-  for (let i = 0; i < 2; i++) {
-    try {
-      await exec('/usr/bin/curl', ['-q','-fsSL','--proto','=https','--proto-redir','=https',
-        '--connect-timeout','4','--max-time',String(limit),'--max-filesize','52428800',
-        '-o',file,url], {timeout:(limit+2)*1000})
-      return
-    } catch (error) {
-      if (i || error.code === 22) throw Error('Download failed for ' + file + '. Check GitHub access and retry.')
-      log('Retrying ' + file)
+  const since = Date.now()
+  const maxBytes = 52428800
+  try {
+    const signal = AbortSignal.timeout(limit * 1000)
+    let response
+    for (let next = url, hop = 0; hop <= 5; hop++) {
+      requireOK(new URL(next).protocol === 'https:', 'Expected HTTPS.')
+      response = await fetch(next, {signal, redirect:'manual'})
+      if (![301,302,303,307,308].includes(response.status)) break
+      await response.body?.cancel()
+      next = new URL(response.headers.get('location'),next).href
     }
+    requireOK(response.status===200 && Number(response.headers.get('content-length'))<=maxBytes,
+      'Unexpected response for '+file)
+    const chunks = []
+    let size = 0
+    for await (const chunk of response.body) {
+      size += chunk.length
+      requireOK(size<=maxBytes,'Oversized download.')
+      chunks.push(chunk)
+    }
+    fs.writeFileSync(file,Buffer.concat(chunks))
+    timing(file,since)
+    return
+  } catch (error) {
+    if (error.name!=='TimeoutError' && !(error instanceof TypeError)) throw error
+    log('Retrying '+file+' with curl.')
   }
+  await exec('/usr/bin/curl', ['-q','-fsSL','--proto','=https','--proto-redir','=https',
+    '--connect-timeout','4','--max-time',String(limit),'--max-filesize',String(maxBytes),
+    '-o',file,url], {timeout:(limit+2)*1000})
+  timing(file+' (curl)',since)
 }
 
 function verifyPackage(pkg, digest) {
@@ -71,18 +99,24 @@ async function release() {
   const version = r.tag_name.slice(1)
   const pkg = 'Awake-'+version+'-arm64.pkg'
   const base = 'https://github.com/'+repo+'/releases/download/'+r.tag_name+'/'
-  await Promise.all([pkg,pkg+'.sig',pkg+'.sha256'].map(f => download(base+f,f,f===pkg ? 35 : 8)))
-  verifyPackage(pkg,r.assets.find(a=>a.name===pkg)?.digest)
-  if (process.env.PATH.split(':').some(dir=>fs.existsSync(path.join(dir,'gh')))) {
+  async function packageAndAttestation() {
+    await download(base+pkg,pkg,35)
+    if (!process.env.PATH.split(':').some(dir=>fs.existsSync(path.join(dir,'gh')))) return
+    const since = Date.now()
     await exec('gh',['release','verify-asset',r.tag_name,pkg,'--repo',repo],
       {timeout:20000,env:{...process.env,GH_PROMPT_DISABLED:'1'}})
+    timing('GitHub attestation',since)
   }
+  await Promise.all([packageAndAttestation(),download(base+pkg+'.sig',pkg+'.sig',8),
+    download(base+pkg+'.sha256',pkg+'.sha256',8)])
+  verifyPackage(pkg,r.assets.find(a=>a.name===pkg)?.digest)
   log('Verified Awake '+version+' package and signature.')
   return {pkg,version}
 }
 
 // Resolve the same target directories as the skills CLI, including custom agent homes.
 async function loadSkills() {
+  const since = Date.now()
   const {stdout} = await exec('npm',['exec','--yes','--ignore-scripts','--prefer-offline',
     '--package=skills@1.13.1','--','/usr/bin/which','skills'], {
     timeout:30000,env:{...process.env,npm_config_fetch_retries:'1',
@@ -91,7 +125,9 @@ async function loadSkills() {
   const root = path.dirname(path.dirname(fs.realpathSync(stdout.trim())))
   const meta = JSON.parse(fs.readFileSync(path.join(root,'package.json')))
   requireOK(meta.name==='skills' && meta.version==='1.13.1','Unexpected skills package.')
-  return import(pathToFileURL(path.join(root,'dist/index.mjs')))
+  const api = await import(pathToFileURL(path.join(root,'dist/index.mjs')))
+  timing('Skills dependency',since)
+  return api
 }
 
 async function installSkill(api, source) {
@@ -131,8 +167,6 @@ function installed(version) {
 }
 
 async function main() {
-  const [major,minor] = process.versions.node.split('.').map(Number)
-  requireOK(major>22 || major===22 && minor>=20,'Use Node.js 22.20 or later.')
   const check = process.argv[2]==='--check'
   requireOK(process.argv.length===(check?3:2),'Usage: bash setup.sh [--check]')
   requireOK(process.platform==='darwin' && run('/usr/sbin/sysctl','-n','hw.optional.arm64')==='1'

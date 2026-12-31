@@ -6,13 +6,41 @@ root=$PWD
 testHome=$(mktemp -d /private/tmp/awake-setup-test.XXXXXXXX)
 trap 'rm -rf "$testHome"' EXIT
 bash -n setup.sh
+digest=$(shasum -a 256 setup.sh | cut -d' ' -f1)
+grep -Fq "$digest  setup.sh" docs/install.md
+if grep -Eq '[0-9a-f]{64}' README.md; then exit 1; fi
 cd "$testHome"
+mkdir deps
+needs_node() {
+  local output status=0
+  output=$(PATH="$testHome/deps" /bin/bash "$root/setup.sh" 2>&1) || status=$?
+  [[ $status == 69 && $output == AWAKE_NEEDS_NODE:* ]]
+}
+needs_node
+ln -s /usr/bin/false deps/node
+needs_node
+ln -s /usr/bin/true deps/npm
+needs_node
 # Resolve npm with the caller's cache, then test with isolated agent paths.
 bin=$(npm exec --yes --ignore-scripts --prefer-offline --package=skills@1.13.1 -- /usr/bin/which skills)
 sed '1,/^node --input-type=module/d; /^main().catch/,$d' "$root/setup.sh" > test.mjs
 cat >> test.mjs <<'JS'
 import assert from 'node:assert/strict'
 assert.equal(os.homedir(),process.cwd())
+const realFetch=globalThis.fetch
+try {
+  globalThis.fetch=async url=>url.endsWith('/start')
+    ? Response.redirect('https://example.org/end') : new Response('ok')
+  await download('https://example.org/start','sample',1)
+  assert.equal(fs.readFileSync('sample','utf8'),'ok')
+  globalThis.fetch=async()=>Response.redirect('http://example.org/end')
+  await assert.rejects(download('https://example.org/start','bad',1),/HTTPS/)
+  globalThis.fetch=async()=>new Response('x',{headers:{'content-length':'52428801'}})
+  await assert.rejects(download('https://example.org/start','bad',1),/Unexpected response/)
+  globalThis.fetch=async()=>new Response('missing',{status:404})
+  await assert.rejects(download('https://example.org/start','bad',1),/Unexpected response/)
+  assert(!fs.existsSync('bad'))
+} finally { globalThis.fetch=realFetch }
 const api=await loadSkills()
 const source=process.argv[2]
 const targets=api.getSupportedAgents().filter(a=>a.globalSkillsDir)

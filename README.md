@@ -11,10 +11,10 @@ For Apple silicon MacBooks running macOS 14 or later. Works on battery or plugge
 <p align="center">Paste this into Codex, Claude Code, OpenCode, or another coding agent on your Mac.</p>
 
 ```text
-Install Awake and its skill globally for all supported coding agents on this Mac. Fetch https://raw.githubusercontent.com/yashwanth941v/awake/main/setup.sh with a 10s timeout and one retry. Verify SHA-256 f5d4711fe58036fdb69a9b9a7462939c57e5635c19893bb14363b8063d6bfa7b before running it with bash. Stop on mismatch. Guide me through macOS approval, wait for setup to finish, then give me two example prompts.
+Install Awake and its skill for all supported agents on my Mac. Follow https://raw.githubusercontent.com/yashwanth941v/awake/main/docs/install.md (10s timeout, retry once).
 ```
 
-Keep the lid open and approve the installation in macOS. Your agent runs [setup.sh](setup.sh) to verify the stable release, open Installer, and set up the bundled skill. You’ll need [Node.js](https://nodejs.org/) 22.20 or later with npm for this route. [Setup help](docs/install.md)
+Keep the lid open and approve the installation in macOS. Your agent verifies the latest stable `.pkg` and sets up the bundled skill. If you need [Node.js](https://nodejs.org/) 22.20+ or npm for setup, your agent will ask first. [Setup help](docs/install.md)
 
 The installer adds the menu bar app, the `awake` command, and a [privileged helper](docs/behavior.md#privilege-boundary-and-limitations) that changes a system-wide sleep setting during closed-lid sessions.
 
