@@ -24,7 +24,7 @@ cp Packaging/Info.plist "$app/Contents/"
 cp "Packaging/$helper.plist" "$lib/LaunchDaemons/"
 flags=(-swift-version 6 -target "$(uname -m)-apple-macos14" -Osize -whole-module-optimization
   -Xlinker -dead_strip -module-cache-path "$out/release-cache")
-identity="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning | awk '/"Apple Development:/{print $2;exit}')}"
+identity="${SIGN_IDENTITY:-$(Tools/signing-identity.sh)}"
 if [[ -z "$identity" || "$identity" == "-" ]]; then
   echo "Sparkle needs a team signing identity. Select Apple Development for local builds or Developer ID Application for distribution." >&2
   exit 1

@@ -27,7 +27,7 @@ You’ll approve the installer in macOS. It installs the menu bar app, the `awak
 
 Keep the lid open during installation.
 
-**From a release.** On [GitHub Releases](https://github.com/yashwanth941v/awake/releases), choose a stable release unless you’re testing a specific prerelease. Download both the `.pkg` and matching `.pkg.sha256`. [Verify the download](docs/install.md#verify-a-package) before opening the unsigned, unnotarized installer. If no installer is published, you can build the latest source below.
+**From a release.** On [GitHub Releases](https://github.com/yashwanth941v/awake/releases), choose a stable release unless you’re testing a specific prerelease. Download the `.pkg`, matching `.pkg.sha256` and detached `.pkg.sig` when available. [Verify the download](docs/install.md#verify-a-package) before opening the unsigned, unnotarized installer. If no installer is published, you can build the latest source below.
 
 **From source.** With Xcode 27 or later and an Apple Development signing identity in Keychain, run the following in Terminal.
 

@@ -36,7 +36,21 @@ Download `Awake-X.Y.Z-arm64.pkg` and its matching `.pkg.sha256` from the same re
 shasum -a 256 -c Awake-X.Y.Z-arm64.pkg.sha256
 ```
 
-Require exit 0 and `OK`. Stop on any mismatch. This detects a corrupted download but cannot authenticate the publisher. The default package is unsigned and unnotarized. If macOS blocks the installer, only the owner should decide whether to follow [Apple’s Open Anyway instructions](https://support.apple.com/en-us/102445) for a trusted, verified download. Stop for damage or malware warnings. Continue to [installation](#install-and-verify) with the verified package. No local build tools are needed.
+Require exit 0 and `OK`. Stop on any mismatch. A checksum detects corruption. For immutable releases verify the GitHub attestation with a current GitHub CLI when available.
+
+```sh
+gh release verify-asset vX.Y.Z Awake-X.Y.Z-arm64.pkg --repo yashwanth941v/awake
+```
+
+For independent verification with Swift, download the matching `.pkg.sig` beside the package. Use the verifier from a previously trusted checkout, with the public key pinned independently of this download.
+
+```sh
+swift /path/to/awake/Tools/verify-package.swift Awake-X.Y.Z-arm64.pkg
+```
+
+Stop if verification fails. Without these tools, compare the package SHA-256 with a digest obtained from the developer over a separate trusted channel. Tell the owner if only the same-release checksum was checked.
+
+The default package is unsigned and unnotarized. If macOS blocks the installer, only the owner should decide whether to follow [Apple’s Open Anyway instructions](https://support.apple.com/en-us/102445) for a trusted, verified download. Stop for damage or malware warnings. Continue to [installation](#install-and-verify) with the verified package. No local build tools are needed.
 
 ### Build from source
 

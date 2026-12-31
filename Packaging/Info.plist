@@ -7,8 +7,8 @@
 <key>CFBundleIconName</key><string>Awake</string>
 <key>CFBundleIconFile</key><string>Awake</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>49</string>
-<key>CFBundleShortVersionString</key><string>0.1.48</string>
+<key>CFBundleVersion</key><string>54</string>
+<key>CFBundleShortVersionString</key><string>1.0.0</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>AwakeCLI</key><string>/usr/local/bin/awake status</string>
 <key>SUFeedURL</key><string>https://github.com/yashwanth941v/awake/releases/latest/download/appcast.xml</string>
