@@ -2,10 +2,10 @@
 
 ## Install the agent skill
 
-The optional [Awake skill](../Skills/awake/SKILL.md) teaches agents to check live status and manage sessions from the command line. Install the Mac app first. The command below installs only the skill and requires [Node.js](https://nodejs.org/) with `npx`.
+The optional [Awake skill](../Skills/awake/SKILL.md) teaches agents to check live status and manage sessions from the command line. Install the Mac app first. The command below installs the skill bundled with your app version and requires [Node.js](https://nodejs.org/) with `npx`.
 
 ```sh
-npx skills add yashwanth941v/awake --skill awake -g
+npx skills add /Applications/Awake.app/Contents/Resources/Skills/awake --skill awake -g
 ```
 
 Review the install targets and confirm. `-g` makes the skill available across projects for your user account. Codex and OpenCode share a skills directory. To include Claude Code explicitly alongside both, append `-a codex opencode claude-code` to the command. The separate `find-skills` prompt is optional.

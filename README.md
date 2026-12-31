@@ -18,7 +18,7 @@ Guide me through any approvals, verify the setup, then show me what I can ask yo
 
 ---
 
-Keep the lid open. Your agent will set up the app and its skill, then show you how to use them. Until the first stable release, it’ll help you build Awake with Xcode 27 or later and an Apple Development certificate.
+Keep the lid open. Your agent will set up the app and its skill, then show you how to use them. Until the first stable installer is available, setup builds Awake from source using Xcode 27 or later and an Apple Development certificate. To test a prerelease installer, include its exact version in your prompt.
 
 You’ll approve the installer in macOS. It installs the menu bar app, the `awake` command, and a [privileged helper](docs/behavior.md#privilege-boundary-and-limitations) that changes a system-wide sleep setting during closed-lid sessions.
 
@@ -27,7 +27,7 @@ You’ll approve the installer in macOS. It installs the menu bar app, the `awak
 
 Keep the lid open during installation.
 
-**From a release.** Once a stable [GitHub release](https://github.com/yashwanth941v/awake/releases) is available, download the `.pkg` and matching `.pkg.sha256`. [Verify the download](docs/install.md#verify-a-package), then open the package.
+**From a release.** On [GitHub Releases](https://github.com/yashwanth941v/awake/releases), choose a stable release unless you’re testing a specific prerelease. Download both the `.pkg` and matching `.pkg.sha256`. [Verify the download](docs/install.md#verify-a-package) before opening the unsigned, unnotarized installer. If no installer is published, you can build the latest source below.
 
 **From source.** With Xcode 27 or later and an Apple Development signing identity in Keychain, run the following in Terminal.
 
@@ -101,7 +101,7 @@ Manual sessions continue on battery. Sessions started by **Start when plugged in
 
 ### Does the screen need to stay on?
 
-For builds, downloads, and terminal jobs, leave **Prevent display sleep** off. With only the built-in display active, Awake requests display sleep when you close the lid.
+For builds, downloads, and terminal jobs, leave **Prevent display sleep** off. With only the built-in display connected and active, Awake requests display sleep when you close the lid.
 
 For agents that interact with apps, **Prevent display sleep** keeps the display from idling to sleep while the lid is closed. Awake tries to dim a lone built-in display to zero. Raise brightness manually when you reopen it. With an external monitor connected, Awake skips dimming and the sleep request.
 
