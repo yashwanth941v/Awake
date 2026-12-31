@@ -16,6 +16,8 @@ Follow https://raw.githubusercontent.com/yashwanth941v/awake/main/docs/install.m
 Guide me through any approvals, verify the setup, then show me what I can ask you to do.
 ```
 
+---
+
 Keep the lid open. Your agent will set up the app and its skill, then show you how to use them. Until the first stable release, it’ll help you build Awake with Xcode 27 or later and an Apple Development certificate.
 
 You’ll approve the installer in macOS. It installs the menu bar app, the `awake` command, and a [privileged helper](docs/behavior.md#privilege-boundary-and-limitations) that changes a system-wide sleep setting during closed-lid sessions.
