@@ -13,22 +13,29 @@ value() { /usr/bin/plutil -extract "$1" raw "$plist"; }
 version=$(value CFBundleShortVersionString)
 build=$(value CFBundleVersion)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$build" =~ ^[0-9]+$ ]]
-[[ "$("$tools/bin/generate_keys" --account "$account" -p)" == "$(value SUPublicEDKey)" ]] || {
-  echo "Missing or mismatched Awake update key." >&2
-  exit 1
-}
 name="Awake-$version-arm64.pkg"
-pkg="$out/$name"
+pkg="$tools/$name"
 cp "$out/Awake.pkg" "$pkg"
 /usr/sbin/pkgutil --expand-full "$pkg" "$tools/expanded"
 app="$tools/expanded/Payload/Applications/Awake.app"
 cmp "$plist" "$app/Contents/Info.plist"
 codesign --verify --deep --strict "$app"
+[[ "$(lipo -archs "$app/Contents/MacOS/Awake")" == arm64 ]]
+sed "s/@VERSION@/$version/g; s/@BUILD@/$build/g" Packaging/scripts/preinstall | cmp - "$tools/expanded/Scripts/preinstall"
+cmp Packaging/scripts/postinstall "$tools/expanded/Scripts/postinstall"
+for file in usr/local/bin/awake Library/PrivilegedHelperTools/com.yashwanth.awake.guard; do
+  codesign --verify --strict "$tools/expanded/Payload/$file"
+  [[ "$(lipo -archs "$tools/expanded/Payload/$file")" == arm64 ]]
+done
+[[ "$("$tools/bin/generate_keys" --account "$account" -p)" == "$(value SUPublicEDKey)" ]] || {
+  echo "Missing or mismatched Awake update key." >&2
+  exit 1
+}
 sign() { "$tools/bin/sign_update" --account "$account" "$@"; }
 signature=$(sign -p "$pkg")
 sign --verify "$pkg" "$signature"
 length=$(stat -f %z "$pkg")
-feed="$out/appcast.xml"
+feed="$tools/appcast.xml"
 cat > "$feed" <<XML
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
@@ -49,4 +56,6 @@ cat > "$feed" <<XML
 XML
 sign "$feed"
 sign --verify "$feed"
+(cd "$tools" && shasum -a 256 "$name" > "$name.sha256" && shasum -a 256 -c "$name.sha256")
+cp "$pkg" "$pkg.sha256" "$feed" "$out/"
 echo "Verified $name and appcast.xml for v$version. Nothing published."

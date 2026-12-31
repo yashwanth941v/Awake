@@ -4,7 +4,24 @@ Keep local agents running on a MacBook while the screen is dark. Pick ∞, 30m, 
 
 ![Awake settings preview](Panel.png)
 
-**0.1.45 · local test build** for macOS 14+ on Apple silicon. The app and helper compile and pass simulated checks. See VERIFICATION.md for device tests and remaining limits. This is not a public binary release.
+Requires an Apple silicon MacBook running macOS 14 or later. See [device tests and limits](VERIFICATION.md).
+
+## Install Awake
+
+1. When a build is published, download the matching `Awake-X.Y.Z-arm64.pkg` and `.pkg.sha256` files from [Awake releases](https://github.com/yashwanth941v/awake/releases). Choose a stable release unless you intend to test a prerelease.
+2. Verify the download in Terminal. For 0.1.47, run the following from the folder containing both files.
+
+   ```sh
+   shasum -a 256 -c Awake-0.1.47-arm64.pkg.sha256
+   ```
+
+   Expect `OK`. Stop if verification fails. A checksum confirms that the download matches the published file. Anyone who can replace both files can change the checksum too.
+3. Keep the lid open. If upgrading, stop the session and quit Awake. Open the package. Installation requires administrator approval because it installs a system-wide helper alongside the app and command-line tool.
+4. Open **Awake** from Applications and click the laptop icon in the menu bar. Run `/usr/local/bin/awake --version` to confirm the CLI version matches Settings.
+
+**macOS security warning.** This package is unsigned and has no Apple notarization. macOS may block it because Apple cannot verify the publisher. Only proceed if you trust this project and verified the download. For an unidentified developer warning, follow [Apple’s instructions](https://support.apple.com/en-us/102445) for **System Settings → Privacy & Security → Open Anyway** for this specific installer. If that option is unavailable or macOS reports malware or damage, stop. Keep Gatekeeper enabled.
+
+Use the complete installer for updates and repairs. The helper accepts only its matching app build. Starting with 0.1.46, the installer refuses to replace a newer version or build. If a previous installation left mismatched components, quit Awake and reinstall the same or a newer complete package.
 
 ## Install the agent skill
 
@@ -60,15 +77,14 @@ Check `awake schema` for schema version 2 or later. Use these commands only with
 ## Using Awake
 
 - Save work and quit other sleep utilities before testing. The app refuses a closed-lid start while Amphetamine is running.
-- The installer adds Awake to Applications and a privileged background service to macOS. Installation needs an administrator. Local builds use Apple Development signing by default. The local installer package is unsigned and unnotarized. Keep macOS security protections enabled. Do not install if you cannot verify the source.
 - Open Awake, choose a duration and click Start. Wait for **Closed-lid mode on** before closing the lid. That message means macOS reported the override at the last check. It does not guarantee that a particular agent, network connection or display will work. If the helper is unavailable, you can explicitly turn off closed-lid mode for a lid-open session.
 - Launch at login and automatic start are off initially. Automatic sessions start on external power, including when enabled or launched while plugged in, and end on unplug. A manual stop stays stopped until the next power connection. Manual sessions keep their timer when unplugged. The battery stop defaults to 20%, adjustable from 5% to 30% in 5% steps.
 - Open Awake again from Applications or Spotlight to recover a hidden icon. There is no telemetry.
 
 - **Run Mac with lid closed** keeps the Mac running so background tasks can continue when the lid shuts.
-- **Prevent display sleep** prevents idle display sleep only with the lid closed during a closed-lid session. With the lid open, macOS controls display sleep. Changing the switch or running `awake display off` never requests immediate sleep. With Keep screen on enabled, Awake fades the single active built-in screen to zero once after it detects lid closure and verifies protection. Raise brightness manually when you reopen the lid. The isolated worker uses private DisplayServices functions. Check `lastDimStatus` for the most recent attempt in this session. Only `confirmed` indicates a near-zero readback. A dark screen can still be unlocked.
+- **Prevent display sleep** prevents idle display sleep only with the lid closed during a closed-lid session. With the lid open, macOS controls display sleep. Changing the switch or running `awake display off` never requests immediate sleep. When enabled, Awake tries to fade the single active built-in screen to zero once after it detects lid closure and verifies protection. Raise brightness manually when you reopen the lid. The isolated worker uses private DisplayServices functions. Check `lastDimStatus` for the most recent attempt in this session. Only `confirmed` indicates a near-zero readback. A dark screen can still be unlocked.
 - At or below the battery cutoff, Start stays disabled until you connect power or the battery rises above the cutoff.
-- With the switch off, closing the lid in a verified closed-lid session also requests sleep if the built-in display is the only online display and is active, awake and unmirrored. Input can wake the screen again. Awake leaves locking to macOS. A locked desktop can block GUI agents while background work continues.
+- With **Prevent display sleep** off, closing the lid in a verified closed-lid session requests display sleep if the built-in display is the only online display and is active, awake and unmirrored. With an external monitor connected, Awake skips both dimming and the display sleep request. External displays follow macOS display sleep settings unless the session prevents idle display sleep. Input can wake the screen again. Awake leaves locking to macOS. A locked desktop can block GUI agents while background work continues.
 - Upgrading from the old sleep or lock action sets **Prevent display sleep** to off. Awake no longer forces an immediate lock. Lock manually before leaving if your Mac has a password delay.
 
 ## Updates
@@ -103,18 +119,16 @@ After stopping, check that pmset -g reports SleepDisabled 0. If restoration fail
 
 Turn off Launch at login, stop the session, verify normal sleep and quit Awake. Review uninstall.sh before running it with administrator privileges. It removes this app and service, leaving preferences intact. It refuses to proceed with an outstanding recovery marker.
 
-## Release gate
+## Preparing a release
 
-See [Verification](VERIFICATION.md). For distribution, review the system-wide override, choose a license, set SIGN_IDENTITY and INSTALLER_IDENTITY to the appropriate Developer ID identities, then notarize and staple the resulting package. The local package should remain private until physical tests and independent review are complete.
+Increment the version and build number in Packaging/Info.plist. Run the tests and build on Apple silicon. The default build uses an Apple Development identity for the executables and produces an unsigned installer. It does not require Developer ID or notarization. If distributing a notarized package in the future, sign and staple it before preparing updates.
 
-### Preparing a release
+Run `Tools/prepare-update.sh build` on the release Mac after the package is final. It verifies the embedded version and installer guard, signs the update and feed using the publisher’s Sparkle key in Keychain, and writes a SHA-256 checksum. It does not upload anything. Keep the private key on the release Mac. Sparkle signatures protect in-app updates. They do not grant Apple approval to the first download.
 
-Increment both version fields in Packaging/Info.plist. After signing, notarizing and stapling the final package, run `Tools/prepare-update.sh build` on the release Mac. This signs the package metadata and feed using the Sparkle private key in the publisher’s login Keychain. Keep that key private. Only its public counterpart ships in Awake. The script does not upload anything.
-
-Attach both `Awake-X.Y.Z-arm64.pkg` and `appcast.xml` unchanged to the same stable GitHub release tagged `vX.Y.Z` and mark it latest. Verify the upgrade from a previous build before announcing it.
+Attach `Awake-X.Y.Z-arm64.pkg`, `Awake-X.Y.Z-arm64.pkg.sha256` and `appcast.xml` unchanged to the GitHub release tagged `vX.Y.Z`. Test a browser download before marking the release stable and latest. The in-app checker ignores prereleases.
 
 ## Menu behavior
 
-The native segmented picker stays visible during sessions. Click or drag to a different preset to count from that moment, or select ∞ to remove the timer. This updates the running session in place and saves the selection for the next manual session. Automatic sessions still end on unplug. On macOS 27 or newer the AppKit segmented control uses the native tabs role. Older systems use standard segments. The CLI launches in the background without hiding the app.
+The native segmented picker stays visible during sessions. Click or drag to a different preset to count from that moment, or select ∞ to remove the timer. This updates the running session in place and saves the selection for the next manual session. Automatic sessions still end on unplug. On macOS 27 or newer the AppKit segmented control uses the native tabs role. Older systems use standard segments. The CLI can launch Awake in the background without hiding it.
 
 The menu bar laptop has closed eyes when idle and open eyes during an active session. Both custom symbols are in `Packaging/Symbols.xcassets` and compiled locally with Xcode. With **Hide icon when no session is active** enabled, Awake waits 30 seconds after becoming idle or closing the popover. Opening the menu or starting a session cancels the pending hide. Settings expands in place. Reduce Motion skips the expansion animation. While the popover is open, a passive mouse-down monitor dismisses it for clicks elsewhere in the menu bar.
