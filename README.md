@@ -22,10 +22,12 @@ Already linked the skill with Awake 0.1.35? Your link still works. You can skip 
 
 ## Agent commands
 
-Run as the logged-in user. The installer places `awake` in `/usr/local/bin`. Start and ensure can launch the app in the background. No UI automation or admin prompt is needed after installation.
+Run as the logged-in user. The installer places `awake` in `/usr/local/bin`. Only closed-lid `start` and `ensure` can launch the app in the background. Open Awake first for other live commands. No UI automation or admin prompt is needed after installation.
 
 ```sh
 awake status
+awake config       # inspect saved settings and login approval
+awake update check # check GitHub without installing
 awake ensure 12h   # create, extend or reuse
 awake preflight    # read-only check immediately before closing the lid
 awake schema       # command contract, field meanings and exit codes
@@ -39,6 +41,14 @@ awake --version    # installed CLI version
 - Start refuses to replace an existing session. Ensure starts or extends to at least the duration requested from now, without shortening another session. Use `forever` for indefinite protection. An automatic session on power needs explicit handling before replacing it. The command respects the user's lid mode and battery preferences.
 - One shared session serves every agent in that login. Only stop a session when authorized. An agent that finds an existing session should leave it running. Stop can immediately allow sleep with the lid down.
 - For a coordinated test, run `python3 Tests/lid-check.py` with the app active. It reports status once a second for up to four minutes and exits after reopening. Also verify progress of an actual workload while closed.
+
+### Changing settings with an agent
+
+Check `awake schema` for schema version 2 or later. Use these commands only with permission.
+
+- `awake config set battery-cutoff 20` saves a 20% cutoff. Use `awake config` to verify the result. The schema lists all keys and accepted values. Turning on `start-on-power` can start a session immediately.
+- `awake duration 30m` resets the shared timer from now, even if this shortens it. It also saves the preset. Use `ensure` to extend without shortening.
+- `awake start 2h --lid-open` requires an open lid and `closed-mode` off. This session cannot protect a closed MacBook.
 
 ### Reading status
 

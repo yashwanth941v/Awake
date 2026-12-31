@@ -26,3 +26,5 @@ echo "CLI discovery and usage checks passed."
 swiftc -swift-version 6 -module-cache-path "$out/check-cache" Sources/Updates.swift Tests/UpdateChecks.swift -o "$out/update-checks"
 "$out/update-checks"
 bash Tests/installer.sh
+swiftc -swift-version 6 -module-cache-path "$out/check-cache" Sources/Policy.swift Tests/AgentChecks.swift -o "$out/agent-checks"
+"$out/agent-checks" "$scratch/schema.json"

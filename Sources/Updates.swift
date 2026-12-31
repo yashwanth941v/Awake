@@ -61,6 +61,7 @@ struct AwakeRelease: Decodable {
   }
   private(set) var available: String?
   private(set) var checking = false
+  private(set) var lastCheckSucceeded: Bool?
   private(set) var feedback: String?
   @ObservationIgnored private var feedbackTask: Task<Void, Never>?
   private var manual = false
@@ -132,6 +133,7 @@ struct AwakeRelease: Decodable {
         }
       }
       prefs.set(Self.nextCheck(after: Date(), success: success), forKey: "nextUpdateCheck")
+      lastCheckSucceeded = success
       self.manual = false
       checking = false
       schedule()

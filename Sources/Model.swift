@@ -389,15 +389,107 @@ import ServiceManagement
 }
 
 extension AwakeModel {
+  private var agentConfig: [String: Any] {
+    var values: [String: Any] = [:]
+    for key in AgentSetting.allCases {
+      switch key {
+      case .closedMode: values[key.rawValue] = closedMode
+      case .display: values[key.rawValue] = keepDisplay
+      case .cutoff: values[key.rawValue] = cutoff
+      case .automatic: values[key.rawValue] = automatic
+      case .login: values[key.rawValue] = SMAppService.mainApp.status == .enabled
+      case .hide: values[key.rawValue] = hide
+      case .updates: values[key.rawValue] = updates.monthly
+      }
+    }
+    return values
+  }
+
+  private func configure(_ key: AgentSetting, value: String) -> String? {
+    let enabled = value == "on"
+    switch key {
+    case .closedMode:
+      guard enabled != closedMode else { return nil }
+      guard !active else { return "Change closed-lid mode only when idle." }
+      closedMode = enabled
+    case .display:
+      guard !requestingDisplay else { return "Wait for the current display action to finish." }
+      keepDisplay = enabled
+      if displayHeld != wantsDisplay { return info }
+    case .cutoff:
+      guard let limit = Int(value), Power.cutoffs.contains(limit) else { return "Invalid cutoff." }
+      if limit != cutoff {
+        guard !active || !readPower().low(limit) else {
+          return "That cutoff would stop the shared session. Stop it first with permission."
+        }
+        cutoff = limit
+      }
+    case .automatic:
+      if automatic != enabled {
+        guard !enabled || !updates.installing else { return "Finish the update first." }
+        guard enabled || session?.origin != .plugged else {
+          return "Disabling automatic start would stop this session. Stop it first with permission."
+        }
+        automatic = enabled
+        if enabled && power.ac && !active {
+          return "Automatic start was saved, but the session didn’t start. " + info
+        }
+      }
+    case .login:
+      let state = SMAppService.mainApp.status
+      if enabled && state == .requiresApproval {
+        return "Allow Awake in System Settings → Login Items & Extensions."
+      }
+      if (enabled && state != .enabled) || (!enabled && state != .notRegistered) {
+        setLogin(enabled)
+        if !info.isEmpty { return info }
+        if login != enabled { return "macOS didn’t confirm the login item change." }
+      }
+    case .hide: hide = enabled
+    case .updates:
+      if updates.monthly != enabled { updates.monthly = enabled }
+    }
+    return nil
+  }
+
   func control(_ args: [String]) -> Data {
     var action = "status"
     var error: String?
-    switch ControlCommand(args) {
+    let command = ControlCommand(args)
+    switch command {
     case .status: break
+    case .config: action = "config"
+    case .set(let key, let value):
+      action = "configure"
+      error = configure(key, value: value)
     case .display(let enabled):
-      keepDisplay = enabled
       action = "display"
-      if displayHeld != wantsDisplay { error = info }
+      error = configure(.display, value: enabled ? "on" : "off")
+    case .updateCheck:
+      action = "update-check"
+      if updates.installing { error = "An update is already in progress." }
+      else { updates.check() }
+    case .duration(let choice):
+      guard let running = session else { error = "No active session. Use awake start."; break }
+      let now = Date()
+      if let reason = running.stopReason(readPower(), limit: cutoff, now: now) {
+        stop(reason: reason)
+        error = reason
+        break
+      }
+      session = running.retimed(to: choice, now: now)
+      duration = choice
+      tick(force: true)
+      action = "retimed"
+      if !active { error = lastStopReason ?? "Session ended." }
+    case .startOpen(let choice):
+      guard !active else { error = "A session is already running."; break }
+      guard !closedMode, lidClosed() == false else {
+        error = "Open the lid and run awake config set closed-mode off first."
+        break
+      }
+      start(requested: choice)
+      if active { action = "started" } else { error = needsPower ? "Plug in to start a session." : info }
     case .stop:
       if active {
         stop()
@@ -407,7 +499,7 @@ extension AwakeModel {
       }
     case .start(let d), .ensure(let d):
       if !closedMode {
-        error = "Turn on “Run Mac with lid closed” in Awake first."
+        error = LidReadiness.guidance("LID_MODE_OFF")
       } else if !active {
         start(requested: d)
         if active { action = "started" } else { error = needsPower ? "Plug in to start a session." : info }
@@ -452,6 +544,16 @@ extension AwakeModel {
       "keepDisplayAwake": keepDisplay, "displayAssertion": displayHeld,
       "dimOnClose": closedMode && keepDisplay, "lastDimStatus": dimStatus,
     ]
+    switch command {
+    case .config, .set, .display:
+      result["config"] = agentConfig
+      result["loginApprovalRequired"] = SMAppService.mainApp.status == .requiresApproval
+    default: break
+    }
+    result["checkingForUpdates"] = updates.checking
+    result["lastUpdateCheckSucceeded"] = updates.lastCheckSucceeded as Any
+    result["availableVersion"] = updates.available as Any
+    result["installedVersion"] = updates.installed
     if let session {
       result["startedBy"] = startedBy
       result["stopConditions"] = session.stopConditions

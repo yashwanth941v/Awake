@@ -157,12 +157,52 @@ enum DisplayPolicy {
   }
 }
 
+enum AgentSetting: String, CaseIterable {
+  case closedMode = "closed-mode"
+  case display = "display-sleep-prevention"
+  case cutoff = "battery-cutoff"
+  case automatic = "start-on-power"
+  case login = "launch-at-login"
+  case hide = "hide-when-inactive"
+  case updates = "auto-update-checks"
+
+  var values: [String] { self == .cutoff ? Power.cutoffs.map(String.init) : ["on", "off"] }
+}
+
 enum ControlCommand: Equatable {
+  case config, updateCheck
+  case set(AgentSetting, String)
+  case duration(DurationChoice)
+  case startOpen(DurationChoice)
   case status, stop
   case display(Bool)
   case start(DurationChoice)
   case ensure(DurationChoice)
+
+  // Launching the app can itself start an automatic session on AC power.
+  var mayLaunchApp: Bool {
+    switch self {
+    case .start, .ensure: true
+    default: false
+    }
+  }
+
+  func needsConfirmation(closedMode: Bool, active: Bool) -> Bool {
+    switch self {
+    case .start, .ensure: true
+    case .duration, .set(.cutoff, _), .set(.automatic, "on"): closedMode && active
+    default: false
+    }
+  }
+
   init?(_ args: [String]) {
+    if args == ["config"] { self = .config; return }
+    if args == ["update", "check"] { self = .updateCheck; return }
+    if args.count == 4, args[0] == "config", args[1] == "set",
+      let key = AgentSetting(rawValue: args[2]), key.values.contains(args[3]) {
+      self = .set(key, args[3])
+      return
+    }
     if args.count == 2, ["on", "off"].contains(args[1]) {
       if args[0] == "display" {
         self = .display(args[1] == "on")
@@ -177,12 +217,15 @@ enum ControlCommand: Equatable {
       self = .stop
       return
     }
-    guard args.count == 2, ["start", "ensure"].contains(args[0]),
+    let openOnly = args.count == 3 && args[0] == "start" && args[2] == "--lid-open"
+    guard openOnly || (args.count == 2 && ["start", "ensure", "duration"].contains(args[0])),
       let d = DurationChoice.allCases.first(where: {
         $0.title.lowercased() == args[1] || ($0 == .forever && args[1] == "forever")
       })
     else { return nil }
-    self = args[0] == "start" ? .start(d) : .ensure(d)
+    if openOnly { self = .startOpen(d) }
+    else if args[0] == "duration" { self = .duration(d) }
+    else { self = args[0] == "start" ? .start(d) : .ensure(d) }
   }
 }
 
@@ -205,7 +248,7 @@ enum ThermalPressure: String {
 enum LidReadiness {
   static func guidance(_ code: String) -> String {
     switch code {
-    case "LID_MODE_OFF": return "Turn on “Run Mac with lid closed” in Awake."
+    case "LID_MODE_OFF": return "When idle, run awake config set closed-mode on with permission."
     case "LID_UNKNOWN": return "Check the lid sensor with the lid fully open."
     case "ALREADY_CLOSED": return "The lid is already closed. Check protection with awake status."
     case "BATTERY_UNKNOWN", "BATTERY_CUTOFF": return "Connect power before closing the lid."

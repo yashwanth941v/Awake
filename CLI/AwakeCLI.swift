@@ -20,18 +20,30 @@ import Foundation
     }
     if args == ["schema"] || (help && raw.contains("--json")) {
       output([
-        "ok": true, "version": cliVersion, "schemaVersion": 1,
+        "ok": true, "version": cliVersion, "schemaVersion": 2,
+        "launchesApp": ["start <duration>", "ensure <duration>"],
         "commands": [
+          "config": "Read operational settings without launching Awake.",
+          "config set <key> <value>": "Persist one authorized setting. See settings. Closed-mode changes require idle. Start-on-power can start a session immediately.",
+          "duration <duration>": "Reset shared timer from now and save preset. May shorten a session. Unplug and battery limits still apply.",
+          "start <duration> --lid-open": "Requires a running app, open lid and closed-mode off. Does not protect lid closure.",
+          "update check": "Check GitHub and return availableVersion or null. Does not install.",
           "status": "Read live state. Does not launch Awake.",
           "preflight": "Read status and fail unless readyToCloseLid. Does not renew protection.",
           "start <duration>": "Start only if idle. Requires closed-lid mode.",
           "ensure <duration>": "Start or extend from now. Never poll this. Automatic sessions cannot extend.",
-          "display on|off": "Save the closed-lid display preference with permission. On prevents display sleep and attempts to dim to zero.",
+          "display on|off": "Save the closed-lid display preference with permission. On prevents idle display sleep and tries to dim a lone built-in panel.",
           "stop": "Shared session. Requires authorization. May sleep immediately if closed.",
           "version": "CLI version", "schema": "Command contract"
         ],
+        "settings": Dictionary(uniqueKeysWithValues: AgentSetting.allCases.map { ($0.rawValue, $0.values) }),
         "durations": DurationChoice.allCases.map { $0 == .forever ? "forever" : $0.title },
         "fields": [
+          "config": "Operational settings keyed by CLI names. Booleans except numeric battery-cutoff.",
+          "loginApprovalRequired": "bool: macOS approval pending for launch at login.",
+          "installedVersion": "App version", "availableVersion": "Cached stable update version or null",
+          "checkingForUpdates": "bool: update check in progress",
+          "lastUpdateCheckSucceeded": "bool or null before first check this launch",
           "ok": "bool: command succeeded", "active": "bool: session exists",
           "origin": "manual (UI or CLI) or plugged (automatic). Absent when idle.",
           "endsAt": "ISO 8601 or null for no timer. Battery cutoff still applies.",
@@ -58,6 +70,14 @@ import Foundation
     if help {
       print(
         """
+        awake config                   Read settings as JSON
+        awake config set <key> <value> Save a setting with permission
+        awake duration 30m             Reset active timer from now, even if shorter
+        awake start 2h --lid-open      Start with closed-mode off and lid open
+        awake update check             Check for updates without installing
+        On/off settings: closed-mode, display-sleep-prevention, start-on-power,
+                         launch-at-login, hide-when-inactive, auto-update-checks
+        battery-cutoff: 5, 10, 15, 20, 25, 30
         awake status                   Check session and closed-lid status
         awake preflight                Check lid readiness without starting or extending
         awake schema | version         JSON contract or CLI version
@@ -65,8 +85,9 @@ import Foundation
         awake ensure 12h               Start or extend a session to at least 12 hours
         awake display on|off           Set display sleep prevention with the lid closed
         awake stop                     End the shared session
+        Only closed-lid start and ensure can launch Awake. Other live commands require it to be running.
         Durations: 30m 1h 2h 4h 8h 12h forever
-        Display on tries to dim the built-in screen to 0% at lid close. Raise brightness manually on reopen.
+        Display on tries to dim a lone built-in screen to 0% at lid close. Raise brightness manually on reopen.
         Forever removes the timer. The battery cutoff still applies.
         Before closing the lid, require awake preflight to succeed.
         All agents share one session. Only stop it with permission. Your Mac may sleep if the lid is closed.
@@ -81,7 +102,7 @@ import Foundation
     let name = controlName as CFString
     var port = CFMessagePortCreateRemote(nil, name)
     if port == nil {
-      if command == .status || command == .stop {
+      if !command.mayLaunchApp {
         fail("Can’t reach Awake. Open the app, then run awake status.", code: 69)
       }
       let launch = Process()
@@ -109,11 +130,27 @@ import Foundation
     }
     var result = send(request.joined(separator: " "))
     let action = result["action"]
-    if ["start", "ensure"].contains(args[0]) && result["ok"] as? Bool == true {
+    if command == .updateCheck && result["ok"] as? Bool == true {
+      for _ in 0..<100 {
+        if result["checkingForUpdates"] as? Bool != true { break }
+        Thread.sleep(forTimeInterval: 0.2)
+        result = send("status")
+      }
+      result["action"] = action
+      if result["checkingForUpdates"] as? Bool != false || result["lastUpdateCheckSucceeded"] as? Bool != true {
+        result["ok"] = false
+        result["errorCode"] = "UPDATE_CHECK_FAILED"
+        result["error"] = "Couldn’t verify the latest release. Any cached offer may be stale."
+      }
+    }
+    if result["ok"] as? Bool == true,
+      command.needsConfirmation(closedMode: result["closedMode"] as? Bool == true,
+                                active: result["active"] as? Bool == true) {
+      let poll = result["config"] == nil ? "status" : "config"
       for _ in 0..<60 {
         if result["protected"] as? Bool == true || result["active"] as? Bool != true { break }
         Thread.sleep(forTimeInterval: 0.2)
-        result = send("status")
+        result = send(poll)
       }
       result["action"] = action
       if result["protected"] as? Bool != true {
@@ -123,7 +160,7 @@ import Foundation
         }
       }
     }
-    if command == .stop && result["action"] as? String == "stopped" {
+    if command == .stop && result["action"] as? String == "stopped" && result["closedMode"] as? Bool == true {
       for _ in 0..<30 {
         if result["sleepDisabled"] as? Bool == false { break }
         Thread.sleep(forTimeInterval: 0.1)

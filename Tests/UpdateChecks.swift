@@ -45,10 +45,12 @@ import Foundation
     let upgraded = UpdateChecker(prefs: prefs, installed: "0.1.44")
     upgraded.schedule()
     precondition(!upgraded.monthly && !upgraded.checking && upgraded.available == nil)
+    precondition(upgraded.lastCheckSucceeded == nil)
     if CommandLine.arguments.contains("--live") {
       upgraded.check()
       upgraded.check() // A repeated press must share the pending request.
       while upgraded.checking { try await Task.sleep(for: .milliseconds(100)) }
+      precondition(upgraded.lastCheckSucceeded == true)
       print("Live manual check:", upgraded.feedback ?? upgraded.available ?? "missing")
       precondition(upgraded.feedback == "You’re up to date" || upgraded.available != nil)
       if upgraded.available == nil {
