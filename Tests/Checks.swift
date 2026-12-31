@@ -139,7 +139,8 @@ import Foundation
     expect(DisplayPolicy.note(keep: false, external: true).contains("macOS display sleep settings"))
     expect(DisplayPolicy.note(keep: true, external: true).contains("external displays awake"))
     expect(!DisplayPolicy.note(keep: true, external: true).contains("0%"))
-    expect(DisplayPolicy.note(keep: true, external: false).contains("0%"))
+    expect(DisplayPolicy.note(keep: true, external: false)
+      == "Dims screen to 0% on lid close. Your Mac may stay unlocked.")
     expect(DisplayPolicy.note(keep: false, external: false).contains("display sleep on lid close"))
     expect(DisplayPolicy.arguments == ["displaysleepnow"])
     for flags in 0..<16 {

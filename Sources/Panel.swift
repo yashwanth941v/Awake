@@ -22,8 +22,14 @@ private struct DisclosureLayout: Layout {
 
 struct Panel: View {
   @Bindable var model: AwakeModel
+  @AppStorage("useAwakeAccent") private var useAwakeAccent = true
   @State private var externalDisplay = DisplaySleep.hasExternalDisplay()
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  private var panelAccent: Color {
+    // Orange from the dark app icon's laptop glyph.
+    useAwakeAccent ? Color(.sRGB, red: 1, green: 105.0 / 255, blue: 18.0 / 255) : .accentColor
+  }
 
   private var disclosureAnimation: Animation? {
     reduceMotion ? nil : .smooth(duration: 0.34)
@@ -57,6 +63,7 @@ struct Panel: View {
       Text(text)
       Spacer(minLength: 2)
       Toggle(text, isOn: binding).controlSize(.mini).labelsHidden().accessibilityLabel(text)
+        .tint(useAwakeAccent ? panelAccent : nil)
         .opacity(disabled ? 0.55 : 1)
     }.frame(minHeight: 20).disabled(disabled)
   }
@@ -74,20 +81,29 @@ struct Panel: View {
           Text(model.subtitle).font(.callout).foregroundStyle(.secondary)
         }
         Spacer()
-        let poweredStart = !model.active && model.power.ac
-        let green = Color(.sRGB, red: 0, green: 0.63, blue: 0.40)
-        Button {
-          if model.active { model.stop() } else { model.start() }
-        } label: {
-          Text(model.active ? "Stop" : "Start")
-            .foregroundColor(poweredStart ? .white : nil)
+        Group {
+          if model.active {
+            Button("Stop") { model.stop() }
+              .buttonStyle(.bordered)
+          } else {
+            Button { model.start() } label: {
+              HStack(spacing: 4) {
+                if #available(macOS 15, *), model.power.ac {
+                  Image(systemName: "powerplug.portrait.fill")
+                    .imageScale(.small)
+                    .accessibilityHidden(true)
+                }
+                Text("Start")
+              }
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(panelAccent)
+            .disabled(model.needsPower || (model.closedMode && !model.helperReady))
+          }
         }.accessibilityLabel(model.active ? "Stop Awake session" : "Start Awake session")
           .accessibilityIdentifier("awake.session")
-          .buttonStyle(.borderedProminent)
           .buttonBorderShape(.capsule)
-          .tint(model.active ? .red : (poweredStart ? green : .accentColor))
           .controlSize(.regular)
-          .disabled(!model.active && (model.needsPower || (model.closedMode && !model.helperReady)))
       }.padding(.top, 11).padding(.bottom, 8)
       Divider()
       DurationSegments(selection: $model.selectedDuration).controlSize(.large).frame(height: 32)
@@ -117,8 +133,11 @@ struct Panel: View {
           }.padding(.top, 6)
         }
         if model.active && model.thermal.elevated {
-          Text(LidReadiness.guidance("THERMAL_PRESSURE"))
-            .font(.callout).foregroundStyle(.orange).fixedSize(horizontal: false, vertical: true)
+          Text("Your Mac needs to cool down.")
+            .font(.callout).foregroundStyle(.orange)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.top, 6)
         }
         if !model.info.isEmpty {
           Text(model.info)
@@ -144,11 +163,13 @@ struct Panel: View {
             }
             VStack(alignment: .leading, spacing: 0) {
               setting("Hide icon when no session is active", nil, $model.hide)
-              settingsNote("The icon hides after 30 seconds. Reopen Awake to bring it back.",
-                expanded: model.hide)
+              settingsNote("Reopen Awake to show the icon.", expanded: model.hide)
               settingsNote("Unplugging only stops sessions that started automatically.",
                 expanded: model.automatic)
             }
+            setting("Use system accent color", nil, Binding(
+              get: { !useAwakeAccent }, set: { useAwakeAccent = !$0 }))
+              .help("Turn off to use Awake’s orange accent.")
             Divider()
             setting("Auto-check for updates", nil, Binding(get: { model.updates.monthly }, set: { model.updates.monthly = $0 }))
               .help("Checks GitHub Releases once a month. Nothing installs automatically.")
@@ -160,6 +181,7 @@ struct Panel: View {
                   model.installer.begin(version: version, model: model)
                 }
                   .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+                  .tint(useAwakeAccent ? panelAccent : nil)
                   .disabled(model.active)
               }
               if model.active {
@@ -202,7 +224,7 @@ struct Panel: View {
             .accessibilityHidden(true)
             .animation(disclosureAnimation, value: model.showDetails)
             Text("Settings")
-            Circle().fill(Color.accentColor).frame(width: 6, height: 6)
+            Circle().fill(panelAccent).frame(width: 6, height: 6)
               .opacity(!model.showDetails && model.updates.available != nil ? 1 : 0)
               .animation(disclosureAnimation, value: model.showDetails)
               .accessibilityHidden(true)

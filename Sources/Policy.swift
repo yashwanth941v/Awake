@@ -139,7 +139,7 @@ enum DisplayPolicy {
         : "External displays follow macOS display sleep settings."
     }
     return keep
-      ? "Dims to 0% on close. May stay unlocked."
+      ? "Dims screen to 0% on lid close. Your Mac may stay unlocked."
       : "Requests display sleep on lid close."
   }
 
