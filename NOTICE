@@ -1,0 +1,13 @@
+Awake
+Copyright (C) 2026 Yashwanth V
+SPDX-License-Identifier: GPL-3.0-only
+
+Awake, including its command-line tool and privileged helper, is free software.
+You may redistribute and modify it under version 3 of the GNU General Public
+License. It comes without any warranty, including the implied warranties of
+merchantability or fitness for a particular purpose. See LICENSE for details.
+
+Source and build instructions: https://github.com/yashwanth941v/awake
+The standalone agent skill is licensed separately under the MIT License.
+See Skills/awake/LICENSE. The bundled Sparkle framework is distributed under
+its own terms. See Sparkle-LICENSE in the app's Resources directory.

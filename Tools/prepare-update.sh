@@ -19,6 +19,10 @@ cp "$out/Awake.pkg" "$pkg"
 /usr/sbin/pkgutil --expand-full "$pkg" "$tools/expanded"
 app="$tools/expanded/Payload/Applications/Awake.app"
 cmp "$plist" "$app/Contents/Info.plist"
+for notice in LICENSE NOTICE Skills/awake/LICENSE; do
+  cmp "$notice" "$app/Contents/Resources/$notice"
+done
+cmp "$tools/LICENSE" "$app/Contents/Resources/Sparkle-LICENSE"
 codesign --verify --deep --strict "$app"
 [[ "$(lipo -archs "$app/Contents/MacOS/Awake")" == arm64 ]]
 sed "s/@VERSION@/$version/g; s/@BUILD@/$build/g" Packaging/scripts/preinstall | cmp - "$tools/expanded/Scripts/preinstall"

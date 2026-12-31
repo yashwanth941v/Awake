@@ -127,8 +127,16 @@ Run `Tools/prepare-update.sh build` on the release Mac after the package is fina
 
 Attach `Awake-X.Y.Z-arm64.pkg`, `Awake-X.Y.Z-arm64.pkg.sha256` and `appcast.xml` unchanged to the GitHub release tagged `vX.Y.Z`. Test a browser download before marking the release stable and latest. The in-app checker ignores prereleases.
 
+Build from the exact tagged commit. Link the corresponding source archive, including the build and installer scripts, and the matching [Sparkle source](https://github.com/sparkle-project/Sparkle/tags) alongside the installer. Keep those sources available for as long as the installer is offered.
+
 ## Menu behavior
 
 The native segmented picker stays visible during sessions. Click or drag to a different preset to count from that moment, or select ∞ to remove the timer. This updates the running session in place and saves the selection for the next manual session. Automatic sessions still end on unplug. On macOS 27 or newer the AppKit segmented control uses the native tabs role. Older systems use standard segments. The CLI can launch Awake in the background without hiding it.
 
 The menu bar laptop has closed eyes when idle and open eyes during an active session. Both custom symbols are in `Packaging/Symbols.xcassets` and compiled locally with Xcode. With **Hide icon when no session is active** enabled, Awake waits 30 seconds after becoming idle or closing the popover. Opening the menu or starting a session cancels the pending hide. Settings expands in place. Reduce Motion skips the expansion animation. While the popover is open, a passive mouse-down monitor dismisses it for clicks elsewhere in the menu bar.
+
+## License
+
+Awake, including the CLI and privileged helper, is licensed under [GNU GPL version 3 only](LICENSE) (`GPL-3.0-only`). Copyright © 2026 Yashwanth V.
+
+The [standalone agent skill](Skills/awake) is licensed separately under [MIT](Skills/awake/LICENSE). [Sparkle](https://github.com/sparkle-project/Sparkle) retains its own license, included in the app as `Sparkle-LICENSE`.

@@ -1,5 +1,6 @@
 ---
 name: awake
+license: MIT
 description: Check or manage an Awake session on macOS, including whether a MacBook can keep jobs running with its lid closed. Use for the Awake app and closed-lid protection requests.
 ---
 

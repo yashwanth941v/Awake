@@ -19,6 +19,7 @@ test -s "$app/Contents/Resources/Awake.icns"
 test -s "$app/Contents/Resources/Assets.car"
 # Preserve existing skill links created by Awake 0.1.35.
 cp -R Skills "$app/Contents/Resources/"
+cp LICENSE NOTICE "$app/Contents/Resources/"
 cp Packaging/Info.plist "$app/Contents/"
 cp "Packaging/$helper.plist" "$lib/LaunchDaemons/"
 flags=(-swift-version 6 -target "$(uname -m)-apple-macos14" -O -module-cache-path "$out/release-cache")
