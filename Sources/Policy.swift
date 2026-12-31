@@ -132,6 +132,17 @@ struct PendingDisplaySleep {
 }
 
 enum DisplayPolicy {
+  static func note(keep: Bool, external: Bool) -> String {
+    if external {
+      return keep
+        ? "Keeps external displays awake with the lid closed. Your Mac may stay unlocked."
+        : "External displays follow macOS display sleep settings."
+    }
+    return keep
+      ? "Dims to 0% on close. May stay unlocked."
+      : "Requests display sleep on lid close."
+  }
+
   static let frames = 12
   static func brightness(_ initial: Float, step: Int) -> Float {
     let t = Float(step) / Float(frames)

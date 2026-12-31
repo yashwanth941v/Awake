@@ -22,6 +22,7 @@ private struct DisclosureLayout: Layout {
 
 struct Panel: View {
   @Bindable var model: AwakeModel
+  @State private var externalDisplay = DisplaySleep.hasExternalDisplay()
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private var disclosureAnimation: Animation? {
@@ -98,10 +99,10 @@ struct Panel: View {
         disclosure(model.closedMode) {
           VStack(spacing: 6) {
             setting("Prevent display sleep", "display", $model.keepDisplay, disabled: model.requestingDisplay)
-              .help("Raise brightness manually after reopening. macOS controls screen locking.")
-            Text(model.keepDisplay
-              ? "Dims to 0% on close. May stay unlocked."
-              : "Requests display sleep on lid close.")
+              .help(model.keepDisplay && !externalDisplay
+                ? "Raise brightness manually after reopening. macOS controls screen locking."
+                : "macOS controls screen locking.")
+            Text(DisplayPolicy.note(keep: model.keepDisplay, external: externalDisplay))
               .font(.callout).foregroundStyle(.secondary)
               .frame(maxWidth: .infinity, alignment: .leading)
               .fixedSize(horizontal: false, vertical: true)
@@ -214,6 +215,10 @@ struct Panel: View {
           .help(model.active ? "Quitting ends this session." : "Quit Awake")
       }.buttonStyle(.plain).frame(minHeight: 22).padding(.vertical, 6)
     }.toggleStyle(.switch).controlSize(.small).font(.body)
+      .onAppear { externalDisplay = DisplaySleep.hasExternalDisplay() }
+      .onReceive(NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)) { _ in
+        externalDisplay = DisplaySleep.hasExternalDisplay()
+      }
       .padding(.horizontal, 14).frame(width: 308).fixedSize(horizontal: false, vertical: true)
   }
 }

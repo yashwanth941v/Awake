@@ -136,6 +136,11 @@ import Foundation
     c.state.restoring = FileManager.default.fileExists(atPath: c.marker.path)
     c.watchdog()
     expect(!c.simulated && !c.state.restoring)
+    expect(DisplayPolicy.note(keep: false, external: true).contains("macOS display sleep settings"))
+    expect(DisplayPolicy.note(keep: true, external: true).contains("external displays awake"))
+    expect(!DisplayPolicy.note(keep: true, external: true).contains("0%"))
+    expect(DisplayPolicy.note(keep: true, external: false).contains("0%"))
+    expect(DisplayPolicy.note(keep: false, external: false).contains("display sleep on lid close"))
     expect(DisplayPolicy.arguments == ["displaysleepnow"])
     for flags in 0..<16 {
       var sleep = PendingDisplaySleep()

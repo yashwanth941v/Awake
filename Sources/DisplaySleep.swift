@@ -2,6 +2,14 @@ import CoreGraphics
 import Foundation
 
 enum DisplaySleep {
+  // Online includes mirrored displays that NSScreen may group together.
+  static func hasExternalDisplay() -> Bool {
+    var ids = [CGDirectDisplayID](repeating: 0, count: 32)
+    var count: UInt32 = 0
+    guard CGGetOnlineDisplayList(32, &ids, &count) == .success else { return false }
+    return ids.prefix(Int(count)).contains { CGDisplayIsBuiltin($0) == 0 }
+  }
+
   static func builtInOnly() -> Bool { singlePanel() != nil }
   static func singlePanel() -> CGDirectDisplayID? {
     var ids = [CGDirectDisplayID](repeating: 0, count: 32)
