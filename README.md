@@ -13,7 +13,7 @@ For Apple silicon MacBooks running macOS 14 or later. Works on battery or plugge
 ```text
 Install Awake on my Mac and set up its skill globally for all supported coding agents.
 Follow https://raw.githubusercontent.com/yashwanth941v/awake/main/docs/install.md
-Guide me through any approvals, verify the setup, then show me what I can ask you to do.
+Guide me through approvals, verify setup, and give me two example prompts.
 ```
 
 ---
@@ -33,7 +33,7 @@ Keep the lid open during installation.
 
 ```sh
 git clone --depth 1 https://github.com/yashwanth941v/awake.git &&
-cd awake && ./test.sh && ./build.sh && open build/Awake.pkg
+cd awake && ./build.sh && open build/Awake.pkg
 ```
 
 The default build signs the executables locally and leaves the package unsigned. Approve installation, then open **Awake** from Applications. Run `/usr/local/bin/awake status` to confirm the app responds.
@@ -124,6 +124,10 @@ For repairs, quit Awake and reinstall the same or a newer complete package. The 
 To uninstall, turn off **Launch at login**, stop the session, confirm `pmset -g` shows `SleepDisabled 0`, and quit Awake. Review [uninstall.sh](uninstall.sh) before running it with administrator privileges. It removes the app, helper, and CLI while preserving preferences.
 
 [Device test notes](VERIFICATION.md) · [Build and release guide](docs/development.md)
+
+## Feedback
+
+[Open a GitHub issue](https://github.com/yashwanth941v/awake/issues) to report a bug or suggest a feature. For bugs, include your macOS and Awake versions, what you tried, and what happened. Remove personal details from logs and screenshots before posting.
 
 ## License
 
