@@ -1,6 +1,8 @@
 import SwiftUI
 
 @main @MainActor final class AwakeApp: NSObject, NSApplicationDelegate, NSPopoverDelegate {
+  static weak var current: AwakeApp?
+  private let controlState = ControlSessionState()
   let model = AwakeModel()
   let controls = ControlPort()
   let popover = NSPopover()
@@ -16,6 +18,7 @@ import SwiftUI
     }
     let app = NSApplication.shared
     let delegate = AwakeApp()
+    current = delegate
     app.delegate = delegate
     app.setActivationPolicy(.accessory)
     withExtendedLifetime(delegate) { app.run() }
@@ -24,12 +27,19 @@ import SwiftUI
     popover.behavior = .transient
     popover.contentSize = NSSize(width: 308, height: 240)
     popover.delegate = self
+    model.controlStartFailed = { [weak self] in self?.revealMenu() }
     model.visibility = { [weak self] show in self?.display(show) }
     model.launch()
     controls.listen(model)
     model.updates.schedule()
   }
+  func setControlSession(_ enabled: Bool) {
+    model.setControlSession(enabled)
+    controlState.publish(model.active)
+  }
+
   func display(_ visible: Bool) {
+    controlState.publish(model.active)
     if visible || popover.isShown {
       pendingHide = nil
     } else if pendingHide == nil {
@@ -120,10 +130,13 @@ import SwiftUI
   }
   func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool
   {
+    revealMenu()
+    return true
+  }
+  private func revealMenu() {
     model.manualReveal = true
     display(true)
     if !popover.isShown { toggle() }
-    return true
   }
   func applicationWillTerminate(_ notification: Notification) { model.stop() }
 }

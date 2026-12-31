@@ -3,6 +3,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 out="${1:-$PWD/build}"
+if (( $# > 1 )); then
+  [[ $# == 3 && "$2" == --notes-file && -f "$3" ]] || {
+    echo "Usage: Tools/prepare-update.sh [output-dir [--notes-file release.md]]" >&2
+    exit 1
+  }
+fi
+if (( $# )); then shift; fi
 tools=$(mktemp -d)
 trap 'rm -rf "$tools"' EXIT
 Tools/sparkle.sh "$tools"
@@ -22,7 +29,13 @@ fi
 cp "$out/Awake.pkg" "$pkg"
 /usr/sbin/pkgutil --expand-full "$pkg" "$tools/expanded"
 app="$tools/expanded/Payload/Applications/Awake.app"
-cmp "$plist" "$app/Contents/Info.plist"
+# The build derives the shared control group from the app's signing team.
+team=$(codesign -dv "$app" 2>&1 | sed -n 's/^TeamIdentifier=//p')
+[[ "$team" =~ ^[A-Z0-9]{10}$ ]]
+cp "$plist" "$tools/expected.plist"
+plutil -insert AwakeControlGroup -string "$team.com.yashwanth.awake.control" "$tools/expected.plist"
+cmp "$tools/expected.plist" "$app/Contents/Info.plist"
+Tests/control-package.sh "$pkg"
 for notice in LICENSE NOTICE Skills/awake/LICENSE; do
   cmp "$notice" "$app/Contents/Resources/$notice"
 done
@@ -44,24 +57,7 @@ sign --verify "$pkg" "$signature"
 printf '%s\n' "$signature" > "$pkg.sig"
 length=$(stat -f %z "$pkg")
 feed="$tools/appcast.xml"
-cat > "$feed" <<XML
-<?xml version="1.0" encoding="utf-8"?>
-<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
-  <channel>
-    <title>Awake</title>
-    <sparkle:bundleIdentifier>com.yashwanth.awake</sparkle:bundleIdentifier>
-    <item>
-      <title>Awake $version</title>
-      <sparkle:version>$build</sparkle:version>
-      <sparkle:shortVersionString>$version</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <enclosure url="https://github.com/yashwanth941v/awake/releases/download/v$version/$name"
-        sparkle:installationType="package" sparkle:edSignature="$signature"
-        length="$length" type="application/octet-stream" />
-    </item>
-  </channel>
-</rss>
-XML
+/usr/bin/python3 Tools/appcast.py "$version" "$build" "$signature" "$length" "$@" > "$feed"
 sign "$feed"
 sign --verify "$feed"
 (cd "$tools" && shasum -a 256 "$name" > "$name.sha256" && shasum -a 256 -c "$name.sha256")

@@ -55,6 +55,14 @@ Choosing another duration restarts the timer from now. Click **Stop** to end the
 > [!IMPORTANT]
 > Keep your MacBook on a ventilated surface. Stop the session and confirm normal sleep before putting it in a bag.
 
+### Use Control Center
+
+On macOS 27 or later, open **Control Center → Edit Controls**, search for **Awake**, then choose **Add to Control Center**.
+
+Turn Awake **On** to start a session with no time limit, even if you’ve quit the app. This keeps your saved timer unchanged. Turn it **Off** to stop the current session, including one started by an agent.
+
+Before closing the lid, check for **Closed-lid mode on** in Awake’s menu. The toggle shows whether a session is running.
+
 ## Use with agents
 
 With the [Awake skill](docs/agents.md#install-the-agent-skill) installed, try this in a fresh chat.

@@ -17,7 +17,7 @@ temp=$(mktemp -d)
 trap 'rm -rf "$temp"' EXIT
 codesign -d --extract-certificates="$temp/app" "$app"
 sparkle="$app/Contents/Frameworks/Sparkle.framework"
-for file in "$daemon" "$root/usr/local/bin/awake" "$sparkle" "$sparkle"/Versions/B/{Autoupdate,Updater.app,XPCServices/*.xpc}; do
+for file in "$app/Contents/PlugIns/AwakeControl.appex" "$daemon" "$root/usr/local/bin/awake" "$sparkle" "$sparkle"/Versions/B/{Autoupdate,Updater.app,XPCServices/*.xpc}; do
   codesign --verify --strict "$file"
   codesign -d --extract-certificates="$temp/part" "$file"
   cmp "$temp/app0" "$temp/part0"

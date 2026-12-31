@@ -26,7 +26,11 @@ Measure Awake and `com.yashwanth.awake.guard` together. Record idle and active s
 
 Increment the version and build number in Packaging/Info.plist. Run the tests and build on Apple silicon. The default build uses an Apple Development identity for the executables and produces an unsigned installer. It does not require Developer ID or notarization. If distributing a notarized package in the future, sign and staple it before preparing updates.
 
-Run `Tools/prepare-update.sh build` on the release Mac after the package is final. It verifies the embedded version, installer scripts, launch daemon configuration, component certificates and exact helper pairing, signs the update and feed using the publisher’s Sparkle key in Keychain, and writes a SHA-256 checksum. It does not upload anything. Keep the private key on the release Mac. Sparkle signatures protect in-app updates. They do not grant Apple approval to the first download.
+Create a GitHub **draft** tagged `vX.Y.Z` for the exact version in the package. Write the notes once in the draft body. Lead with what changed, use simple Markdown and absolute links, and review the entire body. Users see it in Sparkle before they choose **Install Update**.
+
+Run `Tools/prepare-update.sh build` on the release Mac after the package is final. The script reads that draft with the authenticated GitHub CLI (`gh`) and embeds its Markdown in the signed feed. Missing, empty or mismatched notes stop preparation. For offline preparation use `Tools/prepare-update.sh build --notes-file release.md` and use that same UTF-8 file for the GitHub body. If the notes change, rerun preparation and replace the draft’s appcast before publishing. Published feeds are snapshots.
+
+The script verifies the embedded version, installer scripts, launch daemon configuration, component certificates and exact helper pairing, signs the update and feed using the publisher’s Sparkle key in Keychain, and writes a SHA-256 checksum. It does not upload anything. Keep the private key on the release Mac. Sparkle signatures protect in-app updates. They do not grant Apple approval to the first download.
 
 Check the public identity before sharing. Apple Development signatures can expose the account email inside every signed executable. Inspect `codesign -dvvv /path/to/Awake.app` privately. If that identity is unsuitable for publication, use a different signing identity and rebuild the complete package. Never edit a signed certificate.
 

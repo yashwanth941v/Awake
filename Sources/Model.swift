@@ -25,6 +25,9 @@ import ServiceManagement
   private var uptime: TimeInterval { Double(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1e9 }
   private var pendingSleep = PendingDisplaySleep()
   private var timer: Timer?
+  @ObservationIgnored var controlStartFailed: (() -> Void)?
+  private var awaitingControlStart = false
+  private var launchAutoStart = false
   var visibility: ((Bool) -> Void)?
   var active: Bool { session != nil }
   var verified = false {
@@ -193,6 +196,14 @@ import ServiceManagement
     }
     if let timer { RunLoop.main.add(timer, forMode: .common) }
     tick()
+    // An intent can arrive after the first power check on cold launch.
+    if session?.origin == .plugged {
+      launchAutoStart = true
+      Task { [weak self] in
+        try? await Task.sleep(for: .seconds(3))
+        self?.launchAutoStart = false
+      }
+    }
     refreshVisibility()
   }
   var shouldHideIcon: Bool {
@@ -243,6 +254,24 @@ import ServiceManagement
       renew()
     }
   }
+  func setControlSession(_ enabled: Bool) {
+    defer { launchAutoStart = false }
+    guard enabled else {
+      if active { stop() }
+      return
+    }
+    if launchAutoStart, session?.origin == .plugged, session?.end == nil {
+      session = Session(.forever, origin: .manual, now: Date())
+      startedBy = "menu"
+    } else if !active {
+      start(requested: .forever)
+      if active { startedBy = "menu" }
+    } else {
+      return // Never replace an existing timer on repeated On requests.
+    }
+    if !active { controlStartFailed?() }
+    awaitingControlStart = active && closedMode && !verified
+  }
   func start(_ origin: Session.Origin = .manual, requested: DurationChoice? = nil) {
     guard !active else { return }
     guard !updates.installing else {
@@ -282,6 +311,8 @@ import ServiceManagement
     }
   }
   func stop(reason: String = "Stopped") {
+    awaitingControlStart = false
+    launchAutoStart = false
     if active { lastStopReason = reason }
     clearStartupFeedback()
     session = nil
@@ -304,8 +335,10 @@ import ServiceManagement
     refreshVisibility()
   }
   private func fail(_ reason: String) {
+    let reveal = awaitingControlStart
     info = reason
     stop(reason: reason)
+    if reveal { controlStartFailed?() }
   }
   private func connection() -> NSXPCConnection {
     if let link { return link }
@@ -379,6 +412,7 @@ import ServiceManagement
           self.renew()
           return
         }
+        self.awaitingControlStart = false
         self.verified = true
         self.dimIfReady()
         self.sleepDisplayOnLidClose()

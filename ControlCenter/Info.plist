@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>com.yashwanth.awake.control</string>
+<key>CFBundleDisplayName</key><string>Awake</string>
+<key>CFBundleName</key><string>AwakeControl</string>
+<key>CFBundleExecutable</key><string>AwakeControl</string>
+<key>CFBundlePackageType</key><string>XPC!</string>
+<key>CFBundleSupportedPlatforms</key><array><string>MacOSX</string></array>
+<key>LSMinimumSystemVersion</key><string>27.0</string>
+<key>NSExtension</key><dict>
+<key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string>
+</dict>
+</dict></plist>

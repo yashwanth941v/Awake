@@ -38,8 +38,8 @@ cp "$stage/tools/LICENSE" "$app/Contents/Resources/Sparkle-LICENSE"
 for part in "$framework"/Versions/B/{XPCServices/*.xpc,Updater.app,Autoupdate} "$framework"; do
   codesign "${sign[@]}" "$part"
 done
-swiftc "${flags[@]}" -F "$stage/tools" -Xlinker -rpath -Xlinker @executable_path/../Frameworks Sources/*.swift -o "$app/Contents/MacOS/Awake"
-codesign "${sign[@]}" "$app"
+Tools/build-control.sh "$app" "$stage" "$identity"
+codesign "${sign[@]}" --entitlements "$stage/app.entitlements" "$app"
 mkdir -p "$root/usr/local/bin"
 version="$(plutil -extract CFBundleShortVersionString raw Packaging/Info.plist)"
 buildNumber="$(plutil -extract CFBundleVersion raw Packaging/Info.plist)"
