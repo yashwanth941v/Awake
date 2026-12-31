@@ -1,6 +1,6 @@
 # Install Awake with an agent
 
-Use this guide when someone asks you to install Awake on their Mac. Finish with a working app, its command-line tool, and the matching skill available to the agent they’re using. Explain progress in plain language. Handle the terminal work yourself. Pause for decisions, credentials and macOS prompts that need the Mac owner.
+Use this guide when someone asks you to install Awake on their Mac. Finish with a working app, its command-line tool, and the matching skill installed globally for all supported coding agents on their macOS account. Explain progress in plain language. Handle the terminal work yourself. Pause for decisions, credentials and macOS prompts that need the Mac owner.
 
 ## Check the Mac first
 
@@ -52,21 +52,19 @@ Confirm the payload contains the app, CLI, helper and LaunchDaemon. The package 
 
 ## Install the skill every time
 
-The app bundles the skill but agents won’t discover it inside the app. Read `/Applications/Awake.app/Contents/Resources/Skills/awake/SKILL.md`. Install that directory, including its MIT license, for the current agent and user. No Node.js is required for a direct copy.
+Use the installed app’s bundled skill, including its MIT license. Install it across projects for every agent supported by the skills CLI on the current user’s account. A working skill in the current agent alone is insufficient.
 
-- Use the agent’s supported user-level skills directory. For Codex use `~/.agents/skills/awake`, for Claude Code use `~/.claude/skills/awake`. For another agent check its own installation instructions. Ask which agent only if unclear.
-- Compare an existing directory or symlink before writing. Reuse identical files. Never overwrite local edits or replace a link without permission. For a new Codex installation, for example, run the following as the owner.
+1. Read `/Applications/Awake.app/Contents/Resources/Skills/awake/SKILL.md`. Check existing Awake copies and symlinks, including `~/.agents/skills/awake` and agent-specific directories. Preserve local edits. Ask before overwriting different files or replacing existing links.
+2. With Node.js and `npx` available, run the following as the logged-in user. Keep the wildcard quoted. This may create directories for agents the user hasn’t installed.
 
 ```sh
-src=/Applications/Awake.app/Contents/Resources/Skills/awake
-dest="$HOME/.agents/skills/awake"
-if [ ! -e "$dest" ] && [ ! -L "$dest" ]; then
-  mkdir -p "$(dirname "$dest")" && cp -R "$src" "$dest"
-fi
-diff -ru "$src" "$dest"
+npx skills add /Applications/Awake.app/Contents/Resources/Skills/awake --skill awake -g -a '*'
+npx skills list -g
 ```
 
-- Verify both files and confirm discovery using the agent’s skill list if available. If a new chat is needed, explain how to check there. If the agent cannot load skills or installation fails, clearly report the incomplete step and help resolve it. Never silently skip the skill.
+3. Verify that `SKILL.md` and `LICENSE` in `~/.agents/skills/awake` match the bundled files. Check agent-specific links such as `~/.claude/skills/awake` and report any failed targets. Verify discovery in the available agents where possible. Explain when a fresh chat is needed.
+
+If `npx` is unavailable, offer to help set up Node.js. If the user prefers manual setup, copy both files into each installed agent’s supported user-level skills directory, respecting existing files and links. Codex and OpenCode share `~/.agents/skills/awake`. Claude Code uses `~/.claude/skills/awake`. Report exactly which agents are covered and any gaps.
 
 ## Give a one-minute tour
 

@@ -11,7 +11,7 @@ For Apple silicon MacBooks running macOS 14 or later. Works on battery or plugge
 <p align="center">Paste this prompt into Codex, Claude Code, OpenCode, or another coding agent on your Mac.</p>
 
 ```text
-Install Awake on my Mac and set up the Awake skill for this agent.
+Install Awake on my Mac and set up its skill globally for all supported coding agents.
 Follow https://raw.githubusercontent.com/yashwanth941v/awake/main/docs/install.md
 Guide me through any approvals, verify the setup, then show me what I can ask you to do.
 ```
@@ -38,13 +38,13 @@ cd awake && ./test.sh && ./build.sh && open build/Awake.pkg
 
 The default build signs the executables locally and leaves the package unsigned. Approve installation, then open **Awake** from Applications. Run `/usr/local/bin/awake status` to confirm the app responds.
 
-**Install the Awake skill too.** It teaches your agent to check closed-lid protection, respect a shared timer, and explain any blockers. With [Node.js](https://nodejs.org/) installed, run this in Terminal and select your agents.
+**Install the Awake skill too.** It teaches your agent to check closed-lid protection, respect a shared timer, and explain any blockers. With [Node.js](https://nodejs.org/) installed, run this in Terminal to make the skill available across projects for all supported agents on your account.
 
 ```sh
-npx skills add /Applications/Awake.app/Contents/Resources/Skills/awake --skill awake -g
+npx skills add /Applications/Awake.app/Contents/Resources/Skills/awake --skill awake -g -a '*'
 ```
 
-Start a fresh chat and try the first question below. Prefer to skip Node.js? [Copy the bundled skill directly](docs/install.md#install-the-skill-every-time).
+Start a fresh chat and try the first question below. [Setup details and manual fallback](docs/install.md#install-the-skill-every-time)
 
 [Build guide](docs/development.md) · [Agent setup](docs/agents.md)
 
