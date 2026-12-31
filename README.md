@@ -1,4 +1,4 @@
-**Keep your MacBook running with the lid closed.** Start a session from the menu bar or ask your coding agent to keep a build, download, or long-running task going.
+**Keep your MacBook running with the lid closed.** Control Awake from the menu bar or ask your coding agent to start, extend, or stop a session.
 
 For Apple silicon MacBooks running macOS 14 or later. Works on battery or plugged in. No external monitor required.
 
