@@ -35,7 +35,7 @@ Awake lives in your menu bar. Start a timer for a build, a download, or a coding
 The installer adds the app, the `awake` command, and a [privileged helper](docs/behavior.md#privilege-boundary-and-limitations) that changes a system-wide sleep setting during closed-lid sessions.
 
 > [!NOTE]
-> The installer is unsigned and unnotarized. If macOS can’t verify the developer and you trust the download, go to **System Settings → Privacy & Security → Open Anyway**. Stop if macOS reports malware or damage. [Apple’s instructions](https://support.apple.com/en-us/102445)
+> Awake’s installer is unsigned and unnotarized. If macOS says it can’t verify the developer, open **System Settings → Privacy & Security** and click **Open Anyway** for Awake. [Apple’s installation guide](https://support.apple.com/en-us/102445)
 
 ## Install with your agent
 
