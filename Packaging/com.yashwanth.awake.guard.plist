@@ -5,4 +5,7 @@
 <key>MachServices</key><dict><key>com.yashwanth.awake.guard</key><true/></dict>
 <key>KeepAlive</key><true/>
 <key>ProcessType</key><string>Background</string>
+<key>EnvironmentVariables</key><dict>
+  <key>MallocSpaceEfficient</key><string>1</string>
+</dict>
 </dict></plist>

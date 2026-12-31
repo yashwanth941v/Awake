@@ -14,6 +14,12 @@ Edit [Awake.icon](../Packaging/Awake.icon) in Icon Composer. The build compiles 
 
 Builds target the host architecture. The installer pairs each app with a helper that accepts that exact signed build. Rebuild and install them together. The app uses a normal IOKit idle assertion. [Apple documents that lid close can still cause sleep](https://developer.apple.com/documentation/iokit/kiopmassertiontypepreventuseridlesystemsleep).
 
+## Measuring memory
+
+Launch the installed app from Finder. Running its executable directly skips the [Launch Services environment](https://developer.apple.com/documentation/bundleresources/information-property-list/lsenvironment). The app and helper each request [space-efficient allocation](https://github.com/apple-oss-distributions/libmalloc/blob/main/src/malloc.c) through their own plists. This trades some allocation speed for lower memory use on systems that honor it. No session logic depends on it.
+
+Measure Awake and `com.yashwanth.awake.guard` together. Record idle and active samples before the first menu open. Then open Settings, close the menu, wait for graphics buffers to settle and measure again. Report the peak separately.
+
 ## Preparing a release
 
 Increment the version and build number in Packaging/Info.plist. Run the tests and build on Apple silicon. The default build uses an Apple Development identity for the executables and produces an unsigned installer. It does not require Developer ID or notarization. If distributing a notarized package in the future, sign and staple it before preparing updates.

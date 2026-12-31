@@ -21,5 +21,8 @@
 <key>SURequireFeedBundleIdentifier</key><true/>
 <key>SUAllowsPackageUpdates</key><true/>
 <key>LSUIElement</key><true/>
+<key>LSEnvironment</key><dict>
+  <key>MallocSpaceEfficient</key><string>1</string>
+</dict>
 <key>NSHighResolutionCapable</key><true/>
 </dict></plist>
