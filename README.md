@@ -26,7 +26,7 @@ You’ll approve the installer in macOS. It installs the menu bar app, the `awak
 <details>
 <summary><strong>Install manually</strong></summary>
 
-If upgrading, stop the session and quit Awake first. Keep your lid open.
+Keep the lid open during installation.
 
 **From a release.** Once a stable [GitHub release](https://github.com/yashwanth941v/awake/releases) is available, download the `.pkg` and matching `.pkg.sha256`. [Verify the download](docs/install.md#verify-a-package), then open the package.
 
