@@ -1,17 +1,47 @@
+**Keep your MacBook running with the lid closed.** Start a session from the menu bar or ask your coding agent to keep a build, download, or long-running task going.
+
+For Apple silicon MacBooks running macOS 14 or later. Works on battery or plugged in. No external monitor required.
+
+## Install with your agent
+
 <p align="center">
   <img src="docs/Awake.png" width="104" alt="">
 </p>
-<h1 align="center">Awake</h1>
-<p align="center">
-  Keep your MacBook running with the lid closed.<br>
-  On battery or plugged in, with no external monitor required.
-</p>
-<p align="center">
-  <strong><a href="https://github.com/yashwanth941v/awake/releases/latest">Download for Mac</a></strong> ·
-  <a href="#install-with-your-agent">Install with your agent</a> ·
-  <a href="docs/agents.md">CLI guide</a>
-</p>
-<p align="center">Apple silicon MacBooks · macOS 14 or later</p>
+<h3 align="center">Awake</h3>
+<p align="center">Paste this into Codex, Claude Code, OpenCode, or another coding agent on your Mac.</p>
+
+```text
+Install Awake on my Mac and set up its skill globally for all supported coding agents.
+Follow https://raw.githubusercontent.com/yashwanth941v/awake/main/docs/install.md
+Guide me through approvals, verify setup, and give me two example prompts.
+```
+
+Keep the lid open. Your agent will download and verify the [latest stable installer](https://github.com/yashwanth941v/awake/releases/latest), guide you through macOS approvals, and install the Awake skill across your supported agents. It’ll verify the app and skill, then give you two prompts to try in a fresh chat.
+
+The installer adds the menu bar app, the `awake` command, and a [privileged helper](docs/behavior.md#privilege-boundary-and-limitations) that changes a system-wide sleep setting during closed-lid sessions.
+
+<details>
+<summary><strong>Install manually</strong></summary>
+
+1. [Download the latest release](https://github.com/yashwanth941v/awake/releases/latest). Choose the file ending in `.pkg` and [verify the download](docs/install.md#verify-a-package).
+2. Keep the lid open, run the installer, and approve the installation in macOS. You don’t need Xcode or an Apple developer account.
+3. Open **Awake** from Applications.
+
+Awake’s installer is unsigned and unnotarized. If macOS says it can’t verify the developer, open **System Settings → Privacy & Security** and click **Open Anyway** for Awake. [Apple’s installation guide](https://support.apple.com/en-us/102445)
+
+**We recommend installing the Awake skill for your coding agents.** It teaches your agent to check sleep protection and preserve a longer timer. With [Node.js](https://nodejs.org/) installed, run this in Terminal to install the skill bundled with Awake for all supported agents on your account.
+
+```sh
+npx skills add /Applications/Awake.app/Contents/Resources/Skills/awake --skill awake -g -a '*'
+```
+
+Start a fresh chat and [try a prompt](#use-with-agents). If you don’t have Node.js, see [manual skill setup](docs/install.md#install-the-skill-every-time).
+
+Prefer to [build from source](docs/development.md)? You’ll need Xcode 27 or later and an Apple Development certificate.
+
+</details>
+
+## Start a session
 
 <p align="center">
 <picture>
@@ -24,45 +54,7 @@
 </picture>
 </p>
 
-Awake lives in your menu bar. Start a timer for a build, a download, or a coding agent working on your Mac. When the timer ends, Awake lets macOS sleep normally again.
-
-## Install
-
-1. [Download the latest release](https://github.com/yashwanth941v/awake/releases/latest). Choose the file ending in `.pkg` and [verify the download](docs/install.md#verify-a-package).
-2. With the lid open, run the installer and approve the installation in macOS. You don’t need Xcode or an Apple developer account.
-3. Open **Awake** from Applications and click the laptop icon in the menu bar.
-
-The installer adds the app, the `awake` command, and a [privileged helper](docs/behavior.md#privilege-boundary-and-limitations) that changes a system-wide sleep setting during closed-lid sessions.
-
-> [!NOTE]
-> Awake’s installer is unsigned and unnotarized. If macOS says it can’t verify the developer, open **System Settings → Privacy & Security** and click **Open Anyway** for Awake. [Apple’s installation guide](https://support.apple.com/en-us/102445)
-
-## Install with your agent
-
-Paste this into Codex, Claude Code, OpenCode, or another coding agent on your Mac. Your agent will set up the app and its skill. You’ll approve the installation in macOS.
-
-```text
-Install Awake on my Mac and set up its skill globally for all supported coding agents.
-Follow https://raw.githubusercontent.com/yashwanth941v/awake/main/docs/install.md
-Guide me through approvals, verify setup, and give me two example prompts.
-```
-
-<details>
-<summary>Already have Awake? Install just the agent skill</summary>
-
-With [Node.js](https://nodejs.org/) installed, run this in Terminal to install the skill bundled with your copy of Awake.
-
-```sh
-npx skills add /Applications/Awake.app/Contents/Resources/Skills/awake --skill awake -g -a '*'
-```
-
-This makes the skill available across projects for all supported agents on your account. Start a new chat after installation. [Skill setup and manual fallback](docs/install.md#install-the-skill-every-time)
-
-</details>
-
-## Start a session
-
-1. Quit other sleep utilities such as Amphetamine. In Awake, turn on **Run Mac with lid closed**.
+1. Quit other sleep utilities such as Amphetamine. Click the laptop icon in the menu bar and turn on **Run Mac with lid closed**.
 2. Choose a duration or **∞** for no time limit, then click **Start**.
 3. Wait for **Closed-lid mode on** before closing the lid. Try a short job first and check its progress when you return.
 
@@ -73,33 +65,27 @@ Choosing another duration restarts the timer from now. Click **Stop** to end the
 
 ## Use with agents
 
-With the skill installed, try these prompts in a new chat.
+In a fresh chat, ask your agent how much time you have left.
 
 ```text
 Is Awake running? How much time is left?
 ```
 
+Need to step away while a build finishes? Try this.
+
 ```text
-Keep my Mac awake for two hours and check whether I can close the lid.
+Keep my Mac awake for the next two hours while this build finishes. Can I close the lid now?
 ```
+
+Your agent checks sleep protection before giving you the go-ahead. If you already have more than two hours left, it keeps the longer timer. For jobs that use the desktop, check that the agent can still interact with the app and that the job is making progress.
+
+**You and your agents share one session.** When everyone’s finished, open the lid and send this.
 
 ```text
 I’m done. Stop the shared Awake session and check that normal sleep is back.
 ```
 
-**You and your agents share one session.** Asking for two hours leaves a longer timer intact. Open the lid and make sure everyone’s finished before stopping it.
-
-### From Terminal
-
-With Awake open, run these commands as the logged-in user.
-
-```sh
-awake status       # Check the current session
-awake ensure 2h    # Start a session or extend it if needed
-awake preflight    # Check immediately before closing the lid
-```
-
-Keep the lid open unless `awake preflight` exits successfully with `readyToCloseLid` set to `true`. That confirms sleep protection. Check desktop access and job progress separately. [All commands and status fields](docs/agents.md)
+Prefer Terminal? See the [CLI guide](docs/agents.md) for commands, settings, and status checks.
 
 ## Common questions
 
