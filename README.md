@@ -7,7 +7,7 @@ For Apple silicon MacBooks running macOS 14 or later. Works on battery or plugge
 <p align="center">
   <img src="docs/Awake.png" width="104" alt="">
 </p>
-<h2 align="center">Awake</h2>
+<h3 align="center">Awake</h3>
 <p align="center">Copy this prompt into Codex, Claude Code, or another coding agent on your Mac.</p>
 
 ```text
