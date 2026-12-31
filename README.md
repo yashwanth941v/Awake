@@ -1,17 +1,14 @@
+**Keep your MacBook running with the lid closed.** Start a session from the menu bar or ask your coding agent to keep a build, download, or long-running task going.
+
+For Apple silicon MacBooks running macOS 14 or later. Works on battery or plugged in. No external monitor required.
+
+## Install with your agent
+
 <p align="center">
-  <img src="docs/Awake.png" width="128" alt="">
+  <img src="docs/Awake.png" width="104" alt="">
 </p>
 <h2 align="center">Awake</h2>
-<p align="center">Keep your MacBook running with the lid closed.</p>
-<p align="center"><strong><a href="#install">Install Awake with your agent</a></strong></p>
-
-## Install
-
-Awake works on Apple silicon MacBooks running macOS 14 or later, on battery or plugged in. No external monitor required.
-
-### Ask your agent to set it up · Recommended
-
-Copy this into a coding agent that can run commands on your Mac, like Codex or Claude Code.
+<p align="center">Copy this prompt into Codex, Claude Code, or another coding agent on your Mac.</p>
 
 ```text
 Install Awake on my Mac and set up the Awake skill for this agent.
