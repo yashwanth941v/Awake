@@ -1,0 +1,15 @@
+name: Feature request
+description: Suggest a new feature or a change to how Awake works.
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Describe a situation where Awake falls short today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could Awake help?
+      description: Share your idea or a workaround you use today.

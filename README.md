@@ -122,11 +122,13 @@ Reopen Awake from Applications or Spotlight. To keep the icon visible, turn off 
 
 **Uninstall.** Turn off **Launch at login**, stop the session, confirm `pmset -g` shows `SleepDisabled 0`, and quit Awake. Review [uninstall.sh](uninstall.sh) before running it with administrator privileges. It removes the app, helper, and CLI while preserving preferences.
 
-## Development and feedback
+## Feedback
 
-[Build from source](docs/development.md) · [Device test notes](VERIFICATION.md) · [Report a bug or suggest a feature](https://github.com/yashwanth941v/awake/issues)
+Found a bug, have an idea, or want to share how you use Awake? [Open an issue](https://github.com/yashwanth941v/awake/issues/new/choose).
 
-For bug reports, include your macOS and Awake versions, what you tried, and what happened. Remove personal details from logs and screenshots before posting.
+## Development
+
+[Build from source](docs/development.md) · [Device test notes](VERIFICATION.md)
 
 ## Contributors
 

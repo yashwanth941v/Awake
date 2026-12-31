@@ -1,0 +1,27 @@
+name: Bug report
+description: Something in Awake didn’t work as expected.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Tell us what you expected and what happened instead. Remove personal details from screenshots and logs.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we reproduce it?
+      description: Include any relevant details, such as whether the lid was closed, your Mac was plugged in, or an agent started the session.
+  - type: input
+    id: mac
+    attributes:
+      label: MacBook model and macOS version
+      description: Find both in Apple menu → About This Mac. Leave out your serial number.
+      placeholder: MacBook Air M3, macOS 27.3
+  - type: input
+    id: version
+    attributes:
+      label: Awake version
+      description: Look near the bottom of Awake’s Settings.
+      placeholder: "1.0.1"
