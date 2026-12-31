@@ -5,7 +5,7 @@ import ServiceManagement
 
 @MainActor @Observable final class AwakeModel {
   let updates = UpdateChecker()
-  let installer = PackageUpdater()
+  @ObservationIgnored lazy var installer = PackageUpdater()
   private let prefs = UserDefaults.standard
   private var link: NSXPCConnection?
   private var linkID = UUID()

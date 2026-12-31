@@ -24,9 +24,6 @@ import SwiftUI
     popover.behavior = .transient
     popover.contentSize = NSSize(width: 308, height: 240)
     popover.delegate = self
-    let host = NSHostingController(rootView: Panel(model: model))
-    host.sizingOptions = [.preferredContentSize]
-    popover.contentViewController = host
     model.visibility = { [weak self] show in self?.display(show) }
     model.launch()
     controls.listen(model)
@@ -67,6 +64,9 @@ import SwiftUI
     guard let button = item?.button else { return }
     pendingHide = nil
     model.opened()
+    let host = NSHostingController(rootView: Panel(model: model))
+    host.sizingOptions = [.preferredContentSize]
+    popover.contentViewController = host
     popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
     popover.contentViewController?.view.window?.makeKey()
     guard menuClicks == nil else { return }
@@ -112,9 +112,9 @@ import SwiftUI
       NSEvent.removeMonitor(menuClicks)
       self.menuClicks = nil
     }
-    var reset = Transaction()
-    reset.disablesAnimations = true
-    withTransaction(reset) { model.showDetails = false }
+    // Release the view tree and its subscriptions while the menu is closed.
+    popover.contentViewController = nil
+    model.showDetails = false
     model.manualReveal = false
     model.refreshVisibility()
   }
