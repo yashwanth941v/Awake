@@ -35,6 +35,12 @@ struct Panel: View {
     reduceMotion ? nil : .smooth(duration: 0.34)
   }
 
+  private var updateDot: some View {
+    Circle().fill(panelAccent).frame(width: 6, height: 6)
+      .offset(y: 1) // Center optically against the lowercase letters.
+      .accessibilityHidden(true)
+  }
+
   private func disclosure<Content: View>(
     _ expanded: Bool, @ViewBuilder content: () -> Content
   ) -> some View {
@@ -175,7 +181,10 @@ struct Panel: View {
               .help("Checks GitHub Releases once a month. Nothing installs automatically.")
             if let version = model.updates.available {
               HStack {
-                Text("Awake \(version) available")
+                HStack(spacing: 5) {
+                  Text("Awake \(version) available")
+                  updateDot
+                }
                 Spacer()
                 Button(model.updates.installing ? "Show Update" : "Update") {
                   model.installer.begin(version: version, model: model)
@@ -224,10 +233,9 @@ struct Panel: View {
             .accessibilityHidden(true)
             .animation(disclosureAnimation, value: model.showDetails)
             Text("Settings")
-            Circle().fill(panelAccent).frame(width: 6, height: 6)
+            updateDot
               .opacity(!model.showDetails && model.updates.available != nil ? 1 : 0)
               .animation(disclosureAnimation, value: model.showDetails)
-              .accessibilityHidden(true)
           }.contentShape(Rectangle())
         }
         .accessibilityValue(!model.showDetails && model.updates.available != nil ? "Update available" : "")
