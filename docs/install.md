@@ -1,32 +1,44 @@
 # Install Awake with an agent
 
-Install Awake and its bundled skill globally for all supported coding agents in the owner’s macOS account. Group independent checks in one shell call per step. Keep output short. Pause for owner decisions and macOS prompts. Never request credentials, bypass Gatekeeper, or change power settings.
+Use the [README prompt](../README.md#install-with-your-agent) on an Apple silicon MacBook running macOS 14 or later. Keep the lid open. The app uses a privileged helper to manage sleep during closed-lid sessions.
 
-## Check the Mac first
+## Fast setup
 
-Run these together as the logged-in user. Apple silicon MacBooks require `arm64=1` and macOS 14 or later. Newer models can have a generic Mac identifier.
+Use one shell call from the owner’s login session. Explain that macOS Installer will ask for approval. Give the command enough time to wait for Installer. Avoid screenshots, UI automation, repeated status checks and separate skill discovery commands. The script handles these checks.
+
+From a trusted checkout, run `bash setup.sh`. For a standalone download, use the digest from the original prompt and a private temporary folder. Never execute an unchecked download. If the digest changes, review the new README before starting again.
 
 ```sh
-printf 'arm64='; sysctl -n hw.optional.arm64
-sw_vers -productVersion
-ioreg -r -k AppleClamshellState -d 4 | grep '"AppleClamshellState" ='
-pmset -g | grep SleepDisabled
-command -v npx || echo 'npx unavailable'
-if test -x /usr/local/bin/awake; then /usr/local/bin/awake status; fi
-if test -d /Applications/Awake.app; then
-  plutil -extract CFBundleShortVersionString raw /Applications/Awake.app/Contents/Info.plist
-fi
+(
+  set -eu
+  work=$(mktemp -d)
+  cd "$work"
+  curl -q -fsSL --proto '=https' --connect-timeout 4 --max-time 10 --retry 1 --retry-all-errors \
+    -o setup.sh https://raw.githubusercontent.com/yashwanth941v/awake/main/setup.sh
+  echo "f5d4711fe58036fdb69a9b9a7462939c57e5635c19893bb14363b8063d6bfa7b  setup.sh" | shasum -a 256 -c -
+  bash setup.sh
+)
 ```
 
-**AppleClamshellState = Yes means closed. No means open.** If missing, confirm the MacBook and lid state with the owner. Downloads and builds can proceed with the lid closed. Ask once to open it before installation.
+The script requires Node.js 22.20+ and npm. It downloads the latest stable package, checksum and signature concurrently, checks GitHub’s release digest and the pinned Awake signing key, and verifies the attestation if `gh` is available. The owner approves the installation directly in macOS. Never ask for passwords or disable Gatekeeper.
 
-If already installed, verify the existing version first. Skip installation if intact and it meets the request. Never downgrade. Exit 69 means unreachable. Open Awake and retry before assuming it’s idle. Never stop or replace an active session without explicit permission. Investigate an existing sleep override before replacing anything.
+Setup waits up to three minutes for the package receipt and running helper. It opens Awake, checks the CLI and app, installs the bundled skill using `skills@1.13.1`, and verifies the files for each global target. This can create directories for agents you haven’t installed. An existing healthy installation is reused. Setup never stops a session or upgrades an installed app.
 
-## Choose the installer
+## Finish briefly
 
-For a normal install, query `https://api.github.com/repos/yashwanth941v/awake/releases` once. Take the newest published stable release. If the response succeeds but contains no stable releases, build from source. Skip the source section entirely when a package is available. Retry access failures and report unresolved errors. Use an explicitly requested test version only from its matching release. Never substitute another version or build around a missing asset.
+Report the version, current session, cutoff and verified skill coverage from the final output. Mention the laptop menu icon. Offer two prompts for a fresh chat, “Is Awake running?” and “Keep my Mac awake for two hours and check whether I can close the lid.” Do not run them during setup. Only a successful live `awake preflight` with `readyToCloseLid` true supports closing the lid.
 
-Explain that the installer adds an app, a CLI and a privileged helper that changes a system-wide sleep setting during closed-lid sessions.
+## If setup stops
+
+- **Download or signature failure.** Stop before installing. Check connectivity and use `bash setup.sh --check` to test downloads without installing the app or skills. Never skip verification.
+- **Installer pending.** Finish the macOS prompts and rerun setup. If the saved automatic start preference is enabled, opening Awake on power may start a session. Let the owner open it.
+- **Previous installation.** Keep the lid open. Never replace an active or unreachable session. Resolve existing sleep overrides and confirm the owner wants any repair before reinstalling a complete package.
+- **Local skill changes.** Preserve custom files and links. Ask the owner before replacing anything.
+- **Missing Node.js.** Offer to help install Node.js or use the manual steps below. Report incomplete setup until the skill is verified.
+
+## Manual installation
+
+Download the `.pkg` and its verification files from the [latest stable release](https://github.com/yashwanth941v/awake/releases/latest). Use a prerelease only if explicitly requested. For a source build see the [development guide](development.md).
 
 ### Verify a package
 
@@ -50,33 +62,7 @@ swift /path/to/awake/Tools/verify-package.swift Awake-X.Y.Z-arm64.pkg
 
 Stop if verification fails. Without these tools, compare the package SHA-256 with a digest obtained from the developer over a separate trusted channel. Tell the owner if only the same-release checksum was checked.
 
-The default package is unsigned and unnotarized. If macOS blocks the installer, only the owner should decide whether to follow [Apple’s Open Anyway instructions](https://support.apple.com/en-us/102445) for a trusted, verified download. Stop for damage or malware warnings. Continue to [installation](#install-and-verify) with the verified package. No local build tools are needed.
-
-### Build from source
-
-Clone public main once. Read local files instead of fetching individual files. Record `git rev-parse HEAD` and the version and build from `Packaging/Info.plist`.
-
-Check `xcodebuild -version` for Xcode 27 or newer and check for a valid Apple Development identity with `security find-identity -v -p codesigning`. Keep identity details local. If needed, guide the owner through installing full Xcode, opening it to finish setup and adding an Apple Development certificate under Xcode → Settings → Accounts → Manage Certificates. Let them handle sign-in. Resume after rechecking. Never request a password in chat, export keys or disable signing.
-
-Use a fresh temporary directory. Review `build.sh`, `Tools/sparkle.sh` and `Packaging/scripts/` together before running them. The full developer test suite is separate from installation. Stop on any failure.
-
-```sh
-work=$(mktemp -d) &&
-git clone --depth 1 https://github.com/yashwanth941v/awake.git "$work/awake" &&
-cd "$work/awake"
-```
-
-```sh
-./build.sh >build.log 2>&1 && pkgutil --payload-files build/Awake.pkg | grep -E '/(MacOS/Awake|bin/awake|com.yashwanth.awake.guard(\.plist)?|Skills/awake/SKILL.md)$'
-```
-
-On failure inspect the end of `build.log` and stop. Confirm the app, CLI, helper, LaunchDaemon and skill are all present. The package itself is unsigned. The build signs the executables locally. Never run release tooling.
-
-## Install and verify
-
-1. Confirm the lid is open before installing. On upgrade, recheck the session. If the owner agrees to end an active session, stop it with `/usr/local/bin/awake stop` and verify that normal sleep returned. Have the owner quit an idle Awake. Open the verified download or use `open build/Awake.pkg` for a local build. Guide the owner through Installer and let them approve the administrator prompt directly in macOS. Wait for completion. Never bypass Gatekeeper or install individual components.
-2. Warn before launch that **Start when plugged in** can start a saved automatic session. Run `open -g /Applications/Awake.app` and group the following checks together. Check `/usr/local/bin/awake --version`, `/usr/local/bin/awake schema`, `/usr/local/bin/awake status` and `/usr/local/bin/awake config`. Expect matching app and CLI versions, schema 2 or later and successful live responses. Filter schema to `schemaVersion` and `launchctl print system/com.yashwanth.awake.guard` to the running state. If unreachable, retry after launch in the same login. Report any remaining failure.
-3. Leave session and display settings alone. An idle installation does not demonstrate closed-lid protection.
+The default package is unsigned and unnotarized. If macOS blocks the installer, only the owner should decide whether to follow [Apple’s Open Anyway instructions](https://support.apple.com/en-us/102445) for a trusted, verified download. Stop for damage or malware warnings. Open the verified package with the lid open. Approve the installation, launch Awake from Applications, and check that `/usr/local/bin/awake status` responds.
 
 ## Install the skill every time
 
@@ -93,7 +79,3 @@ npx skills list -g | grep -i -A 2 awake
 3. Verify that `SKILL.md` and `LICENSE` in `~/.agents/skills/awake` match the bundled files. Check agent-specific links such as `~/.claude/skills/awake` and report any failed targets. Verify discovery in the available agents where possible. Explain when a fresh chat is needed.
 
 If `npx` is unavailable, offer to help set up Node.js. If the user prefers manual setup, copy both files into each installed agent’s supported user-level skills directory, respecting existing files and links. Codex and OpenCode share `~/.agents/skills/awake`. Claude Code uses `~/.claude/skills/awake`. Report exactly which agents are covered and any gaps.
-
-## Finish briefly
-
-Report the verified version, current session, battery cutoff and skill coverage. Mention the laptop menu icon. Reopening Awake shows a hidden icon. Suggest two prompts for a fresh chat, “Is Awake running?” and “Keep my Mac awake for two hours and check whether I can close the lid.” Don’t run these examples during setup. Only a successful live `awake preflight` with `readyToCloseLid` true supports a go-ahead. Check desktop access and job progress separately.
