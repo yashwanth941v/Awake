@@ -1,12 +1,14 @@
 import SwiftUI
 
 private struct DisclosureLayout: Layout {
-  let expanded: Bool
+  var animatableData: CGFloat
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     guard let content = subviews.first else { return .zero }
     let size = content.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
-    return CGSize(width: size.width, height: expanded ? size.height.rounded() : 0)
+    // Fractional heights make AppKit recenter the popover content by half a point.
+    let progress = min(1, max(0, animatableData))
+    return CGSize(width: size.width, height: (size.height * progress).rounded())
   }
 
   func placeSubviews(
@@ -36,15 +38,11 @@ struct Panel: View {
   private func disclosure<Content: View>(
     _ expanded: Bool, @ViewBuilder content: () -> Content
   ) -> some View {
-    // Resize once. Animating the window height allocates new graphics buffers every frame.
-    DisclosureLayout(expanded: expanded) {
-      content()
-        .opacity(expanded ? 1 : 0)
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: expanded)
-    }
+    DisclosureLayout(animatableData: expanded ? 1 : 0) { content() }
       .clipped()
       .allowsHitTesting(expanded)
       .accessibilityHidden(!expanded)
+      .animation(disclosureAnimation, value: expanded)
   }
 
   private func settingsNote(_ text: String, expanded: Bool) -> some View {
