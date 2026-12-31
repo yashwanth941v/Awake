@@ -8,7 +8,7 @@ For Apple silicon MacBooks running macOS 14 or later. Works on battery or plugge
   <img src="docs/Awake.png" width="104" alt="">
 </p>
 <h3 align="center">Awake</h3>
-<p align="center">Copy this prompt into Codex, Claude Code, or another coding agent on your Mac.</p>
+<p align="center">Paste this into your coding agent.</p>
 
 ```text
 Install Awake on my Mac and set up the Awake skill for this agent.
