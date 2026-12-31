@@ -44,14 +44,8 @@ Prefer to [build from source](docs/development.md)? You’ll need Xcode 27 or la
 ## Start a session
 
 <p align="center">
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/Start-dark.png">
-  <img src="docs/Start-light.png" width="308" alt="Awake ready to start a 30-minute session on battery">
-</picture>
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/Panel-dark.png">
-  <img src="Panel.png" width="308" alt="Awake running indefinitely with closed-lid mode on and display sleep allowed">
-</picture>
+  <img src="docs/session-ready.png" width="420" alt="Awake ready to start a session with no time limit">
+  <img src="docs/session-active.png" width="420" alt="Closed-lid mode on with a 20% battery cutoff">
 </p>
 
 1. Quit other sleep utilities such as Amphetamine. Click the laptop icon in the menu bar and turn on **Run Mac with lid closed**.
@@ -65,7 +59,7 @@ Choosing another duration restarts the timer from now. Click **Stop** to end the
 
 ## Use with agents
 
-In a fresh chat, ask your agent how much time you have left.
+With the [Awake skill](docs/agents.md#install-the-agent-skill) installed, try this in a fresh chat.
 
 ```text
 Is Awake running? How much time is left?
@@ -89,11 +83,15 @@ Prefer Terminal? See the [CLI guide](docs/agents.md) for commands, settings, and
 
 ## Common questions
 
-### What happens when I unplug?
+<details>
+<summary><strong>What happens when I unplug?</strong></summary>
 
 Manual sessions continue on battery. Sessions started by **Start when plugged in** end when you unplug. On battery, even an indefinite session stops at **20%** by default. Adjust the cutoff from 5% to 30% in Settings.
 
-### Does the screen need to stay on?
+</details>
+
+<details>
+<summary><strong>Does the screen need to stay on?</strong></summary>
 
 For builds, downloads, and terminal jobs, leave **Prevent display sleep** off. Awake requests display sleep when you close the lid if the built-in display is the only active, online display.
 
@@ -101,9 +99,14 @@ For agents that interact with desktop apps, turn on **Prevent display sleep**. W
 
 A dark screen can still be unlocked. macOS controls locking, and a locked desktop can block agents that need the screen. [How display and locking settings work](docs/behavior.md#display-sleep-and-brightness)
 
-### Where did the menu bar icon go?
+</details>
+
+<details>
+<summary><strong>Where did the menu bar icon go?</strong></summary>
 
 Reopen Awake from Applications or Spotlight. To keep the icon visible, turn off **Hide icon when no session is active** in Settings.
+
+</details>
 
 ## Updates and removal
 
