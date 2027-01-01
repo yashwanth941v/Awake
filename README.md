@@ -16,6 +16,8 @@ Install Awake and its skill for all supported agents on my Mac. Follow https://r
 
 Keep the lid open and approve the installation in macOS. Your agent verifies the latest stable `.pkg` and sets up the bundled skill. If you need [Node.js](https://nodejs.org/) 22.20+ or npm for setup, your agent will ask first. [Setup help](docs/install.md)
 
+<sub>If macOS can’t verify the developer, your agent will guide you through <strong>System Settings → Privacy &amp; Security → Open Anyway</strong> for Awake.</sub>
+
 The installer adds the menu bar app, the `awake` command, and a [privileged helper](docs/behavior.md#privilege-boundary-and-limitations) that changes a system-wide sleep setting during closed-lid sessions.
 
 <details>
@@ -136,6 +138,6 @@ Found a bug, have an idea, or want to share how you use Awake? [Open an issue](h
 
 ## License
 
-Awake, including the CLI and privileged helper, is licensed under [GNU GPL version 3 only](LICENSE) (`GPL-3.0-only`). Copyright © 2026 Yashwanth V.
+Awake, including the CLI and privileged helper, is licensed under [GNU GPL version 3 only](LICENSE) (`GPL-3.0-only`). Copyright © 2026–2027 Yashwanth V.
 
 The [standalone agent skill](Skills/awake) is licensed separately under [MIT](Skills/awake/LICENSE). [Sparkle](https://github.com/sparkle-project/Sparkle) retains its own license, included in the app as `Sparkle-LICENSE`.

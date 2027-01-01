@@ -4,7 +4,9 @@ Use the [README prompt](../README.md#install-with-your-agent) on an Apple silico
 
 ## Fast setup
 
-Tell the owner to keep the lid open and approve Awake in macOS Installer. Run the following block in one shell call as the logged-in owner, with a timeout of at least four minutes. It checks prerequisites itself. Wait for completion. On success use the verified results directly and go to **Finish briefly**. Only investigate errors or missing results.
+Before running setup, tell the owner “Keep the lid open and approve Awake in Installer. If macOS can’t verify the developer, dismiss the alert and go to **System Settings → Privacy & Security**. Scroll to **Security**, click **Open Anyway** beside Awake, then confirm **Open**.”
+
+Run the following block in one shell call as the logged-in owner, with a timeout of at least four minutes. It checks prerequisites itself. Wait for completion. On success use the verified results directly and go to **Finish briefly**. Only investigate errors or missing results.
 
 This guide pins the setup script. Stop on a checksum mismatch. Never substitute a new digest from the download.
 
@@ -21,6 +23,8 @@ This guide pins the setup script. Stop on a checksum mismatch. Never substitute 
   bash setup.sh
 )
 ```
+
+**If macOS blocks Awake**, ask which warning appeared. For an unverified developer warning on the verified Awake package, walk the owner through [Open Anyway](https://support.apple.com/en-us/102445) as described above. Let them approve it themselves and finish Installer. Keep the current setup running while they do this. If it timed out, rerun the verified block once Installer finishes. Stop for damage or malware warnings, failed verification, or an unfamiliar prompt.
 
 **If you see `AWAKE_NEEDS_NODE`**, use your native question picker (plain text if unavailable). Ask “Awake setup needs Node.js 22.20 or later with npm. How would you like to continue?” Offer “Install or update Node.js with npm and continue”, “I’ll install it myself”, and “Cancel”. Wait for the choice. With permission, use the owner's existing version manager or the [official Node.js LTS macOS installer](https://nodejs.org/en/download). Let the owner handle approvals. After installation, refresh the shell environment and rerun the verified block. If still blocked, report what’s missing.
 
