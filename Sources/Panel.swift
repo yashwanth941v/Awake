@@ -49,10 +49,7 @@ struct Panel: View {
   private func disclosure<Content: View>(
     _ expanded: Bool, @ViewBuilder content: () -> Content
   ) -> some View {
-    DisclosureLayout(animatableData: expanded ? 1 : 0) {
-      // Animate the bounds only. Descendants can still start their own animations.
-      content().transaction(value: expanded) { $0.animation = nil }
-    }
+    DisclosureLayout(animatableData: expanded ? 1 : 0) { content() }
       .clipped()
       .allowsHitTesting(expanded)
       .accessibilityHidden(!expanded)
@@ -76,10 +73,7 @@ struct Panel: View {
       if let symbol { Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 19) }
       Text(text)
       Spacer(minLength: 2)
-      // Keep the native switch interaction local. Each disclosure below
-      // supplies its own animation when the setting changes.
-      Toggle(text, isOn: binding.transaction(Transaction(animation: nil)))
-        .controlSize(.mini).labelsHidden().accessibilityLabel(text)
+      Toggle(text, isOn: binding).controlSize(.mini).labelsHidden().accessibilityLabel(text)
         .tint(useAwakeAccent ? panelAccent : nil)
         .opacity(disabled ? 0.55 : 1)
     }.frame(minHeight: 20).disabled(disabled)
@@ -187,11 +181,7 @@ struct Panel: View {
             HStack {
               Text("Stop when battery reaches")
               Spacer()
-              Picker("Stop when battery reaches", selection: $model.cutoff) {
-                ForEach(Power.cutoffs, id: \.self) { n in
-                  Text("\(n)%").tag(n)
-                }
-              }.labelsHidden().buttonBorderShape(.capsule).fixedSize()
+              BatteryCutoffPicker(selection: $model.cutoff).fixedSize()
             }
             VStack(alignment: .leading, spacing: 0) {
               setting("Hide icon when no session is active", nil, $model.hide)
@@ -276,6 +266,46 @@ struct Panel: View {
         externalDisplay = DisplaySleep.hasExternalDisplay()
       }
       .padding(.horizontal, 14).frame(width: 308).fixedSize(horizontal: false, vertical: true)
+  }
+}
+
+private struct BatteryCutoffPicker: NSViewRepresentable {
+  @Binding var selection: Int
+
+  final class Button: NSPopUpButton {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override var needsPanelToBecomeKey: Bool { false }
+  }
+
+  @MainActor final class Coordinator: NSObject {
+    var selection: Binding<Int>
+    init(_ selection: Binding<Int>) { self.selection = selection }
+    @objc func choose(_ sender: NSPopUpButton) {
+      guard let value = sender.selectedItem?.tag, Power.cutoffs.contains(value),
+        value != selection.wrappedValue else { return }
+      selection.wrappedValue = value
+    }
+  }
+
+  func makeCoordinator() -> Coordinator { Coordinator($selection) }
+  func makeNSView(context: Context) -> Button {
+    let button = Button(frame: .zero, pullsDown: false)
+    button.controlSize = .small
+    button.font = .systemFont(ofSize: NSFont.systemFontSize(for: .small))
+    if #available(macOS 26, *) { button.borderShape = .capsule }
+    button.setAccessibilityLabel("Stop when battery reaches")
+    for percent in Power.cutoffs {
+      button.addItem(withTitle: "\(percent)%")
+      button.lastItem?.tag = percent
+    }
+    button.target = context.coordinator
+    button.action = #selector(Coordinator.choose(_:))
+    return button
+  }
+
+  func updateNSView(_ button: Button, context: Context) {
+    context.coordinator.selection = $selection
+    if button.selectedItem?.tag != selection { button.selectItem(withTag: selection) }
   }
 }
 

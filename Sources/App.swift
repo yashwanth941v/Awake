@@ -71,10 +71,9 @@ import SwiftUI
       popover.performClose(nil)
       return
     }
-    // A background Control Center launch can leave AppKit inactive. Give
-    // activation a turn before drawing the first frame of the controls.
+    // Finish the status-item mouse down before presenting from a background
+    // launch. Keep the user's current app active.
     if !NSApp.isActive {
-      NSApp.activate()
       DispatchQueue.main.async { [weak self] in self?.showMenu() }
     } else {
       showMenu()
@@ -93,11 +92,15 @@ import SwiftUI
     popover.contentViewController = host
     popover.animates = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-    popover.contentViewController?.view.window?.makeKey()
+    // Show the active control colors without explicitly activating Awake.
+    host.view.window?.makeKey()
     guard menuClicks == nil else { return }
     let mask: NSEvent.EventTypeMask = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
-    menuClicks = NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] event in
-      self?.dismissInMenuBar(event)
+    // Global events go to other apps. Local events can belong to the
+    // cutoff menu, which must stay open while a percentage is selected.
+    menuClicks = NSEvent.addGlobalMonitorForEvents(matching: mask) { [weak self] _ in
+      guard let self, self.popover.isShown else { return }
+      self.popover.performClose(nil)
     }
     localClicks = NSEvent.addLocalMonitorForEvents(matching: mask) { [weak self] event in
       if let self, event.window !== self.item?.button?.window,
