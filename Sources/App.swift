@@ -56,7 +56,7 @@ import SwiftUI
     if item == nil { item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength) }
     guard let button = item?.button else { return }
     button.target = self
-    button.action = #selector(toggle)
+    button.action = #selector(statusItemClicked)
     button.sendAction(on: .leftMouseDown)
     let symbol = NSImage(named: model.active ? "AwakeLaptopActive" : "AwakeLaptopIdle")?
       .withSymbolConfiguration(.init(pointSize: 14, weight: .medium))
@@ -66,17 +66,32 @@ import SwiftUI
     button.setAccessibilityLabel(model.active ? "Awake, session active" : "Awake, idle")
     button.toolTip = "Awake · CLI: awake status"
   }
-  @objc func toggle() {
+  @objc private func statusItemClicked() {
     if popover.isShown {
       popover.performClose(nil)
       return
     }
+    // A background Control Center launch can leave AppKit inactive. Give
+    // activation a turn before drawing the first frame of the controls.
+    if !NSApp.isActive {
+      NSApp.activate()
+      DispatchQueue.main.async { [weak self] in self?.showMenu() }
+    } else {
+      showMenu()
+    }
+  }
+
+  private func showMenu() {
+    guard !popover.isShown else { return }
     guard let button = item?.button else { return }
     pendingHide = nil
     model.opened()
     let host = NSHostingController(rootView: Panel(model: model))
     host.sizingOptions = [.preferredContentSize]
+    host.view.setFrameSize(host.view.fittingSize)
+    host.view.layoutSubtreeIfNeeded()
     popover.contentViewController = host
+    popover.animates = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
     popover.contentViewController?.view.window?.makeKey()
     guard menuClicks == nil else { return }
@@ -136,7 +151,7 @@ import SwiftUI
   private func revealMenu() {
     model.manualReveal = true
     display(true)
-    if !popover.isShown { toggle() }
+    showMenu()
   }
   func applicationWillTerminate(_ notification: Notification) { model.stop() }
 }

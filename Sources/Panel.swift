@@ -328,6 +328,13 @@ private struct DurationSegments: NSViewRepresentable {
       }
       control.setToolTip(label, forSegment: i)
     }
+    // Install the selected tab and its final labels before the picker
+    // enters the window. Only later changes should animate.
+    if let index = Self.choices.firstIndex(of: selection) {
+      control.selectedSegment = index
+      control.highlightSelection(animated: false)
+      context.coordinator.lastSelection = selection
+    }
     return control
   }
 
