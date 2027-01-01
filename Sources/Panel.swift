@@ -5,22 +5,27 @@ private struct DisclosureLayout: Layout {
 
   func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
     guard let content = subviews.first else { return .zero }
-    let size = content.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+    let natural = ProposedViewSize(width: proposal.width, height: nil)
+    let size = content.sizeThatFits(natural)
+    // A second view supplies the collapsed height for notes that change text.
+    let collapsed = subviews.dropFirst().first?.sizeThatFits(natural).height ?? 0
     // Fractional heights make AppKit recenter the popover content by half a point.
     let progress = min(1, max(0, animatableData))
-    return CGSize(width: size.width, height: (size.height * progress).rounded())
+    return CGSize(width: size.width, height: (collapsed + (size.height - collapsed) * progress).rounded())
   }
 
   func placeSubviews(
     in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()
   ) {
-    subviews.first?.place(
-      at: bounds.origin, anchor: .topLeading,
-      proposal: ProposedViewSize(width: bounds.width, height: nil))
+    for view in subviews {
+      view.place(at: bounds.origin, anchor: .topLeading,
+        proposal: ProposedViewSize(width: bounds.width, height: nil))
+    }
   }
 }
 
 struct Panel: View {
+  @Environment(\.colorScheme) private var colorScheme
   @Bindable var model: AwakeModel
   @AppStorage("useAwakeAccent") private var useAwakeAccent = true
   @State private var externalDisplay = DisplaySleep.hasExternalDisplay()
@@ -44,7 +49,10 @@ struct Panel: View {
   private func disclosure<Content: View>(
     _ expanded: Bool, @ViewBuilder content: () -> Content
   ) -> some View {
-    DisclosureLayout(animatableData: expanded ? 1 : 0) { content() }
+    DisclosureLayout(animatableData: expanded ? 1 : 0) {
+      // Animate the bounds only. Descendants can still start their own animations.
+      content().transaction(value: expanded) { $0.animation = nil }
+    }
       .clipped()
       .allowsHitTesting(expanded)
       .accessibilityHidden(!expanded)
@@ -68,7 +76,10 @@ struct Panel: View {
       if let symbol { Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 19) }
       Text(text)
       Spacer(minLength: 2)
-      Toggle(text, isOn: binding).controlSize(.mini).labelsHidden().accessibilityLabel(text)
+      // Keep the native switch interaction local. Each disclosure below
+      // supplies its own animation when the setting changes.
+      Toggle(text, isOn: binding.transaction(Transaction(animation: nil)))
+        .controlSize(.mini).labelsHidden().accessibilityLabel(text)
         .tint(useAwakeAccent ? panelAccent : nil)
         .opacity(disabled ? 0.55 : 1)
     }.frame(minHeight: 20).disabled(disabled)
@@ -113,6 +124,12 @@ struct Panel: View {
       }.padding(.top, 11).padding(.bottom, 8)
       Divider()
       DurationSegments(selection: $model.selectedDuration).controlSize(.large).frame(height: 32)
+        .background {
+          if #available(macOS 27, *), colorScheme == .dark {
+            // Lift the track behind AppKit's glass selection, inside its 2 pt vertical inset.
+            Capsule().fill(.white.opacity(0.07)).padding(.vertical, 2)
+          }
+        }
         .padding(.top, 10).padding(.bottom, 3)
       VStack(spacing: 0) {
         setting("Run Mac with lid closed", "laptopcomputer", $model.closedMode, disabled: model.active)
@@ -124,10 +141,19 @@ struct Panel: View {
               .help(model.keepDisplay && !externalDisplay
                 ? "Raise brightness manually after reopening. macOS controls screen locking."
                 : "macOS controls screen locking.")
-            Text(DisplayPolicy.note(keep: model.keepDisplay, external: externalDisplay))
-              .font(.callout).foregroundStyle(.secondary)
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .fixedSize(horizontal: false, vertical: true)
+            DisclosureLayout(animatableData: model.keepDisplay ? 1 : 0) {
+              ForEach([true, false], id: \.self) { keep in
+                Text(DisplayPolicy.note(keep: keep, external: externalDisplay))
+                  .font(.callout).foregroundStyle(.secondary)
+                  .frame(maxWidth: .infinity, alignment: .leading)
+                  .fixedSize(horizontal: false, vertical: true)
+                  .opacity(model.keepDisplay == keep ? 1 : 0)
+                  .transaction(value: model.keepDisplay) { $0.animation = nil }
+                  .accessibilityHidden(model.keepDisplay != keep)
+              }
+            }
+            .clipped()
+            .animation(disclosureAnimation, value: model.keepDisplay)
             if !model.helperReady && !model.active {
               HStack(alignment: .firstTextBaseline) {
                 Text("Awake needs its helper to run with the lid closed.").foregroundStyle(
