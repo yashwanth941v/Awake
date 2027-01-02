@@ -128,6 +128,8 @@ Reopen Awake from Applications or Spotlight. To keep the icon visible, turn off 
 
 Found a bug, have an idea, or want to share how you use Awake? [Open an issue](https://github.com/yashwanth941v/awake/issues/new/choose).
 
+For security issues, [report a vulnerability privately](SECURITY.md).
+
 ## Development
 
 [Build from source](docs/development.md) · [Device test notes](VERIFICATION.md)
